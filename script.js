@@ -343,15 +343,8 @@ async function linkPasswordToCurrentGoogleUserIfNeeded(user) {
     clearPendingPasswordLink();
     showToast("Kata sandi berhasil dihubungkan ke akun Google!");
   } catch (err) {
-    if (err?.code === "auth/provider-already-linked") {
+    if (err?.code === "auth/provider-already-linked" || err?.code === "auth/credential-already-in-use") {
       clearPendingPasswordLink();
-    } else if (err?.code === "auth/credential-already-in-use") {
-      // Kredensial email/sandi sudah terdaftar terpisah; coba login langsung dengan email & sandi tersebut
-      try {
-        await signInWithEmailAndPassword(auth, pending.email, pending.password);
-        clearPendingPasswordLink();
-        showToast("Masuk menggunakan kata sandi berhasil!");
-      } catch (_) {}
     }
   }
 }
@@ -1490,7 +1483,8 @@ loginForm.addEventListener("submit", async (e) => {
   loginSubmitBtn.textContent = "Memproses...";
 
   try {
-    const cred = await signInWithEmailAndPassword(auth, email, password);
+    const cred = await signInWithEmailAndPassword(auth, email.toLowerCase(), password);
+    clearPendingPasswordLink();
     openAppForUser(cred.user);
   } catch (err) {
     loginFeedback.className = "feedback-msg";
@@ -1499,15 +1493,20 @@ loginForm.addEventListener("submit", async (e) => {
       err?.code === "auth/wrong-password" ||
       err?.code === "auth/user-not-found"
     ) {
+      if (password.length >= MIN_REGISTER_PASSWORD_LENGTH) {
+        savePendingPasswordLink(email, password);
+      }
       const methods = await getSignInMethodsSafe(email);
       const hasPassword = Array.isArray(methods) && methods.includes("password");
       const hasGoogle = Array.isArray(methods) && methods.includes("google.com");
 
       if (hasGoogle && !hasPassword) {
         loginFeedback.textContent =
-          "Akun ini sebelumnya hanya masuk lewat Google. Klik 'Lanjutkan dengan Google' lalu hubungkan kata sandi di tab Daftar agar bisa login memakai kata sandi.";
+          "Akun ini terdaftar lewat Google. Klik 'Lanjutkan dengan Google' sekarang agar kata sandi yang kamu ketik langsung terhubung ke akun ini.";
       } else {
-        loginFeedback.textContent = translateAuthError(err?.code, "login");
+        const baseMsg = translateAuthError(err?.code, "login");
+        loginFeedback.textContent =
+          `${baseMsg} Jika akun ini sebelumnya login lewat Google, klik 'Lanjutkan dengan Google' agar kata sandi yang kamu ketik langsung terhubung.`;
       }
       triggerShake(loginForm);
     } else {
