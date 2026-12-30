@@ -4,25 +4,32 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Diary Stride</title>
+    <meta name="description" content="Diary Stride — Aplikasi jurnal harian, tantangan streak Day One, pelacak mood mingguan, dan dukungan mode offline." />
+  <meta name="keywords" content="Diary Stride, jurnal harian, Day One streak, mood tracker, PWA, catatan offline" />
+  <meta name="author" content="Diary Stride" />
+  <meta name="robots" content="index, follow" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Diary Stride — Jurnal Harian &amp; Streak Day One" />
+  <meta property="og:description" content="Tulis jurnal harian, jaga streak tantangan Day One, pantau mood mingguan, dan akses data secara offline." />
+  <meta property="og:image" content="logo.jpg" />
+  <meta property="og:locale" content="id_ID" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Diary Stride — Jurnal Harian &amp; Streak Day One" />
+  <meta name="twitter:description" content="Tulis jurnal harian, jaga streak tantangan Day One, pantau mood mingguan, dan akses data secara offline." />
+  <meta name="twitter:image" content="logo.jpg" />
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#818cf8" />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <!-- Skeleton Screen saat memuat data -->
-  <div id="app-skeleton-screen" class="skeleton-screen hidden" aria-hidden="true">
-    <div class="skeleton-card">
-      <div class="skeleton-top">
-        <div class="skeleton-line skel-title"></div>
-        <div class="skeleton-pill"></div>
-      </div>
-      <div class="skeleton-line skel-sub"></div>
-      <div class="skeleton-box"></div>
-      <div class="skeleton-grid">
-        <div class="skeleton-cell"></div>
-        <div class="skeleton-cell"></div>
-        <div class="skeleton-cell"></div>
-      </div>
+  <!-- Loading Pembuka: Progress Ring -->
+  <div id="app-skeleton-screen" class="progress-ring-screen hidden" role="status" aria-live="polite" aria-label="Memuat Diary Stride">
+    <div class="progress-ring-card">
+      <svg class="progress-ring-svg" viewBox="0 0 64 64" aria-hidden="true">
+        <circle class="progress-ring-track" cx="32" cy="32" r="26" fill="none" stroke-width="5" />
+        <circle id="opening-progress-circle" class="progress-ring-indicator" cx="32" cy="32" r="26" fill="none" stroke-width="5" stroke-linecap="round" />
+      </svg>
+      <p id="opening-progress-label" class="progress-ring-text">Memuat... 0%</p>
     </div>
   </div>
 
@@ -109,13 +116,29 @@
     </div>
   </section>
 
+  <!-- Halaman 404 Khusus -->
+  <section id="not-found-404-screen" class="not-found-screen hidden" aria-label="Halaman tidak ditemukan">
+    <div class="not-found-card">
+      <p class="not-found-code">404</p>
+      <h2 class="not-found-title">Halaman Tidak Ditemukan</h2>
+      <p class="not-found-desc">Tautan atau tampilan yang kamu buka tidak tersedia.</p>
+      <button type="button" id="back-from-404-btn" class="btn-primary btn-press">Kembali</button>
+    </div>
+  </section>
+
   <!-- Area Utama Aplikasi -->
   <div id="app-shell" class="app-shell hidden">
     <header class="top-bar">
-      <h2 id="page-title" class="page-title">Hari Ini</h2>
-      <button type="button" id="theme-toggle" class="icon-btn btn-press" aria-label="Ganti tema warna">
-        Tema
-      </button>
+      <div class="top-bar-left">
+        <img src="logo.jpg" alt="Logo Diary Stride" class="top-bar-logo" />
+        <h2 id="page-title" class="page-title">Hari Ini</h2>
+      </div>
+      <div class="top-bar-meta">
+        <span id="connection-status-badge" class="connection-badge is-live" aria-live="polite">live</span>
+        <button type="button" id="theme-toggle" class="icon-btn btn-press" aria-label="Ganti tema warna">
+          Tema
+        </button>
+      </div>
     </header>
 
     <main id="main-content" class="main-content">
@@ -130,9 +153,13 @@
         </div>
 
         <div class="journal-toolbar">
-          <div>
-            <p class="today-label">Tanggal Perangkat</p>
-            <h3 id="today-display" class="today-display">-</h3>
+          <div class="realtime-datetime-wrap">
+            <span class="calendar-badge-icon" aria-hidden="true">📅</span>
+            <div>
+              <p class="today-label">Tanggal &amp; Waktu Real-Time</p>
+              <h3 id="today-display" class="today-display">-</h3>
+              <p id="realtime-clock-display" class="realtime-clock-text">--:--:--</p>
+            </div>
           </div>
           <div class="mode-switch" role="tablist" aria-label="Mode tampilan jurnal">
             <button type="button" id="mode-grid-btn" class="mode-btn active btn-press" role="tab" aria-selected="true">

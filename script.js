@@ -858,13 +858,7 @@ function showToast(text) {
 
 const appSkeletonScreen = document.getElementById("app-skeleton-screen");
 
-function showSkeletonScreen() {
-  appSkeletonScreen?.classList.remove("hidden");
-}
 
-function hideSkeletonScreen() {
-  appSkeletonScreen?.classList.add("hidden");
-}
 
 function runSharedElementAppLaunch() {
   const originEl = document.querySelector('[data-shared-origin="brand"]');
@@ -1933,6 +1927,7 @@ if ("serviceWorker" in navigator) {
 }
 
 window.addEventListener("online", () => {
+  syncConnectionStatusLabel();
   showToast("Koneksi kembali aktif — data offline tersinkron otomatis");
   if (currentUser) {
     loadAllUserData().catch(() => {});
@@ -1940,5 +1935,137 @@ window.addEventListener("online", () => {
 });
 
 window.addEventListener("offline", () => {
+  syncConnectionStatusLabel();
   showToast("Mode offline aktif — perubahan tetap tersimpan di perangkat");
+});
+
+
+const openingProgressCircle = document.getElementById("opening-progress-circle");
+const openingProgressLabel = document.getElementById("opening-progress-label");
+const connectionStatusBadge = document.getElementById("connection-status-badge");
+const realtimeClockDisplay = document.getElementById("realtime-clock-display");
+const notFound404Screen = document.getElementById("not-found-404-screen");
+const backFrom404Btn = document.getElementById("back-from-404-btn");
+const authCardEl = document.querySelector(".auth-card");
+
+const RING_CIRCUMFERENCE = 2 * Math.PI * 26;
+let progressRingTimerId = null;
+let currentRingPercent = 0;
+
+function setProgressRingValue(pct) {
+  const clamped = Math.max(0, Math.min(100, Number(pct) || 0));
+  currentRingPercent = clamped;
+  if (openingProgressCircle) {
+    const offset = RING_CIRCUMFERENCE - (clamped / 100) * RING_CIRCUMFERENCE;
+    openingProgressCircle.style.strokeDashoffset = String(offset);
+  }
+  if (openingProgressLabel) {
+    openingProgressLabel.textContent = `Memuat... ${Math.round(clamped)}%`;
+  }
+}
+
+function showSkeletonScreen() {
+  appSkeletonScreen?.classList.remove("hidden");
+  setProgressRingValue(18);
+  if (progressRingTimerId) clearInterval(progressRingTimerId);
+  progressRingTimerId = setInterval(() => {
+    if (currentRingPercent < 88) {
+      setProgressRingValue(currentRingPercent + 12);
+    }
+  }, 120);
+}
+
+function hideSkeletonScreen() {
+  if (progressRingTimerId) {
+    clearInterval(progressRingTimerId);
+    progressRingTimerId = null;
+  }
+  setProgressRingValue(100);
+  setTimeout(() => {
+    appSkeletonScreen?.classList.add("hidden");
+  }, 140);
+}
+
+function syncRealtimeDateTime() {
+  const now = new Date();
+  if (todayDisplay) {
+    todayDisplay.textContent = now.toLocaleDateString("id-ID", {
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+      year: "numeric"
+    });
+  }
+  if (realtimeClockDisplay) {
+    realtimeClockDisplay.textContent = now.toLocaleTimeString("id-ID", {
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit"
+    });
+  }
+}
+
+syncRealtimeDateTime();
+setInterval(syncRealtimeDateTime, 1000);
+
+function syncConnectionStatusLabel() {
+  const isOnline = typeof navigator === "undefined" ? true : navigator.onLine;
+  if (!connectionStatusBadge) return;
+  if (isOnline) {
+    connectionStatusBadge.textContent = "live";
+    connectionStatusBadge.classList.remove("is-offline");
+    connectionStatusBadge.classList.add("is-live");
+  } else {
+    connectionStatusBadge.textContent = "no internet";
+    connectionStatusBadge.classList.remove("is-live");
+    connectionStatusBadge.classList.add("is-offline");
+  }
+}
+
+syncConnectionStatusLabel();
+
+// Interaksi visual login
+let typingClearTimeout = null;
+function pulseAuthTyping() {
+  if (!authCardEl) return;
+  authCardEl.classList.add("is-typing");
+  if (typingClearTimeout) clearTimeout(typingClearTimeout);
+  typingClearTimeout = setTimeout(() => {
+    authCardEl.classList.remove("is-typing");
+  }, 350);
+}
+
+document.getElementById("login-email")?.addEventListener("input", pulseAuthTyping);
+loginPasswordInput?.addEventListener("input", pulseAuthTyping);
+document.getElementById("register-email")?.addEventListener("input", pulseAuthTyping);
+registerPasswordInput?.addEventListener("input", pulseAuthTyping);
+
+loginForm?.addEventListener("submit", () => {
+  authCardEl?.classList.add("is-submitting");
+  setTimeout(() => authCardEl?.classList.remove("is-submitting"), 300);
+});
+
+// Halaman 404 khusus dengan tombol kembali
+function open404Page() {
+  notFound404Screen?.classList.remove("hidden");
+}
+
+function close404Page() {
+  notFound404Screen?.classList.add("hidden");
+}
+
+backFrom404Btn?.addEventListener("click", () => {
+  close404Page();
+  const homeNav = document.querySelector('.nav-item[data-target="view-hari-ini"]');
+  if (homeNav && currentUser) {
+    homeNav.click();
+  }
+});
+
+window.addEventListener("hashchange", () => {
+  if (window.location.hash && window.location.hash !== "#" && !window.location.hash.startsWith("#view-")) {
+    open404Page();
+  } else {
+    close404Page();
+  }
 });
