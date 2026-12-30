@@ -3,7 +3,10 @@ import {
   onAuthStateChanged,
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
+  fetchSignInMethodsForEmail,
   updateProfile,
+  EmailAuthProvider,
+  linkWithCredential,
   signInWithPopup,
   signInWithRedirect,
   getRedirectResult,
@@ -285,6 +288,81 @@ function bindPasswordToggle(inputEl, btnEl) {
 
 bindPasswordToggle(loginPasswordInput, toggleLoginPasswordBtn);
 bindPasswordToggle(registerPasswordInput, toggleRegisterPasswordBtn);
+
+const PENDING_GOOGLE_PASSWORD_LINK_KEY = "diary-stride-pending-pw-link";
+
+function savePendingPasswordLink(email, password) {
+  try {
+    sessionStorage.setItem(
+      PENDING_GOOGLE_PASSWORD_LINK_KEY,
+      JSON.stringify({ email: String(email || "").trim().toLowerCase(), password })
+    );
+  } catch (_) {}
+}
+
+function readPendingPasswordLink() {
+  try {
+    const raw = sessionStorage.getItem(PENDING_GOOGLE_PASSWORD_LINK_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed?.email || !parsed?.password) return null;
+    return { email: String(parsed.email).trim().toLowerCase(), password: String(parsed.password) };
+  } catch (_) {
+    return null;
+  }
+}
+
+function clearPendingPasswordLink() {
+  try {
+    sessionStorage.removeItem(PENDING_GOOGLE_PASSWORD_LINK_KEY);
+  } catch (_) {}
+}
+
+async function linkPasswordToCurrentGoogleUserIfNeeded(user) {
+  if (!user || !user.email) return;
+  const pending = readPendingPasswordLink();
+  if (!pending) return;
+
+  const userEmailNorm = String(user.email).trim().toLowerCase();
+  if (pending.email !== userEmailNorm) {
+    clearPendingPasswordLink();
+    return;
+  }
+
+  const hasPasswordProvider = Array.isArray(user.providerData) &&
+    user.providerData.some((p) => p?.providerId === "password");
+
+  if (hasPasswordProvider) {
+    clearPendingPasswordLink();
+    return;
+  }
+
+  try {
+    const cred = EmailAuthProvider.credential(user.email, pending.password);
+    await linkWithCredential(user, cred);
+    clearPendingPasswordLink();
+    showToast("Kata sandi berhasil dihubungkan ke akun Google!");
+  } catch (err) {
+    if (err?.code === "auth/provider-already-linked") {
+      clearPendingPasswordLink();
+    } else if (err?.code === "auth/credential-already-in-use") {
+      // Kredensial email/sandi sudah terdaftar terpisah; coba login langsung dengan email & sandi tersebut
+      try {
+        await signInWithEmailAndPassword(auth, pending.email, pending.password);
+        clearPendingPasswordLink();
+        showToast("Masuk menggunakan kata sandi berhasil!");
+      } catch (_) {}
+    }
+  }
+}
+
+async function getSignInMethodsSafe(email) {
+  try {
+    return await fetchSignInMethodsForEmail(auth, email);
+  } catch (_) {
+    return [];
+  }
+}
 
 function maskEmail(email) {
   if (!email || email === "-") return "-";
@@ -1342,6 +1420,7 @@ function openAppForUser(user) {
 getRedirectResult(auth)
   .then(async (result) => {
     if (result?.user) {
+      await linkPasswordToCurrentGoogleUserIfNeeded(result.user);
       openAppForUser(result.user);
       try {
         await setDoc(doc(db, "users", result.user.uid), {
@@ -1356,7 +1435,9 @@ getRedirectResult(auth)
 
 onAuthStateChanged(auth, (user) => {
   if (user) {
-    openAppForUser(user);
+    linkPasswordToCurrentGoogleUserIfNeeded(user).finally(() => {
+      openAppForUser(user);
+    });
   } else {
     currentUser = null;
     isAccountEmailVisible = false;
@@ -1412,8 +1493,27 @@ loginForm.addEventListener("submit", async (e) => {
     const cred = await signInWithEmailAndPassword(auth, email, password);
     openAppForUser(cred.user);
   } catch (err) {
-    loginFeedback.textContent = translateAuthError(err?.code, "login");
-    triggerShake(loginForm);
+    loginFeedback.className = "feedback-msg";
+    if (
+      err?.code === "auth/invalid-credential" ||
+      err?.code === "auth/wrong-password" ||
+      err?.code === "auth/user-not-found"
+    ) {
+      const methods = await getSignInMethodsSafe(email);
+      const hasPassword = Array.isArray(methods) && methods.includes("password");
+      const hasGoogle = Array.isArray(methods) && methods.includes("google.com");
+
+      if (hasGoogle && !hasPassword) {
+        loginFeedback.textContent =
+          "Akun ini sebelumnya hanya masuk lewat Google. Klik 'Lanjutkan dengan Google' lalu hubungkan kata sandi di tab Daftar agar bisa login memakai kata sandi.";
+      } else {
+        loginFeedback.textContent = translateAuthError(err?.code, "login");
+      }
+      triggerShake(loginForm);
+    } else {
+      loginFeedback.textContent = translateAuthError(err?.code, "login");
+      triggerShake(loginForm);
+    }
   } finally {
     syncLoginLockUI();
   }
@@ -1460,7 +1560,15 @@ registerForm.addEventListener("submit", async (e) => {
       }, { merge: true });
     } catch (_) {}
   } catch (err) {
-    registerFeedback.textContent = translateAuthError(err?.code, "register");
+    if (err?.code === "auth/email-already-in-use") {
+      savePendingPasswordLink(email, password);
+      registerFeedback.className = "feedback-msg success-text";
+      registerFeedback.textContent =
+        "Email ini sudah terdaftar. Jika akun memakai Google, klik 'Lanjutkan dengan Google' agar kata sandi ini langsung terhubung.";
+    } else {
+      registerFeedback.className = "feedback-msg";
+      registerFeedback.textContent = translateAuthError(err?.code, "register");
+    }
     triggerShake(registerForm);
   } finally {
     registerSubmitBtn.disabled = false;
@@ -1474,6 +1582,7 @@ googleAuthBtn.addEventListener("click", async () => {
 
   try {
     const result = await signInWithPopup(auth, googleProvider);
+    await linkPasswordToCurrentGoogleUserIfNeeded(result.user);
     openAppForUser(result.user);
     try {
       await setDoc(doc(db, "users", result.user.uid), {
@@ -1491,7 +1600,13 @@ googleAuthBtn.addEventListener("click", async () => {
         loginFeedback.textContent = translateAuthError(redirErr?.code, "google");
         triggerShake(loginForm);
       }
+    } else if (err?.code === "auth/account-exists-with-different-credential") {
+      loginFeedback.className = "feedback-msg";
+      loginFeedback.textContent =
+        "Email ini sudah terdaftar. Masuk memakai kata sandi yang sudah dibuat, atau lanjutkan dengan Google untuk menghubungkan metode masuk.";
+      triggerShake(loginForm);
     } else {
+      loginFeedback.className = "feedback-msg";
       loginFeedback.textContent = translateAuthError(err?.code, "google");
       triggerShake(loginForm);
     }
