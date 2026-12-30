@@ -4,6 +4,7 @@ import {
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
   updateProfile,
+  sendPasswordResetEmail,
   signInWithPopup,
   signInWithRedirect,
   getRedirectResult,
@@ -42,6 +43,13 @@ const registerFeedback = document.getElementById("register-feedback");
 const accountName = document.getElementById("account-name");
 const accountEmail = document.getElementById("account-email");
 const accountUid = document.getElementById("account-uid");
+const editNameBtn = document.getElementById("edit-name-btn");
+const editNameForm = document.getElementById("edit-name-form");
+const accountNameInput = document.getElementById("account-name-input");
+const cancelNameBtn = document.getElementById("cancel-name-btn");
+const accountNameFeedback = document.getElementById("account-name-feedback");
+const sendResetEmailBtn = document.getElementById("send-reset-email-btn");
+const accountSecurityFeedback = document.getElementById("account-security-feedback");
 const toggleAccountEmailBtn = document.getElementById("toggle-account-email");
 const toggleAccountUidBtn = document.getElementById("toggle-account-uid");
 const logoutBtn = document.getElementById("logout-btn");
@@ -123,7 +131,6 @@ let archiveItems = [];
 let pendingNoteActivityId = null;
 let activeArchiveFilter = "all";
 
-// Secara default email dan UID disembunyikan hingga tombol mata ditekan
 let isAccountEmailVisible = false;
 let isAccountUidVisible = false;
 
@@ -188,6 +195,74 @@ toggleAccountEmailBtn?.addEventListener("click", () => {
 toggleAccountUidBtn?.addEventListener("click", () => {
   isAccountUidVisible = !isAccountUidVisible;
   renderAccountSecrets();
+});
+
+editNameBtn?.addEventListener("click", () => {
+  if (!currentUser) return;
+  accountNameFeedback.textContent = "";
+  accountNameInput.value = accountName.textContent === "-" ? "" : accountName.textContent;
+  editNameForm.classList.remove("hidden");
+  accountNameInput.focus();
+});
+
+cancelNameBtn?.addEventListener("click", () => {
+  editNameForm.classList.add("hidden");
+  accountNameFeedback.textContent = "";
+});
+
+editNameForm?.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  if (!currentUser) return;
+  const nextName = accountNameInput.value.trim();
+  if (!nextName) {
+    accountNameFeedback.textContent = "Nama panggilan tidak boleh kosong.";
+    triggerShake(editNameForm);
+    return;
+  }
+
+  accountNameFeedback.textContent = "";
+  accountName.textContent = nextName;
+  editNameForm.classList.add("hidden");
+  showToast("Nama panggilan diperbarui!");
+
+  try {
+    if (auth.currentUser) {
+      await updateProfile(auth.currentUser, { displayName: nextName });
+    }
+  } catch (_) {}
+
+  try {
+    await setDoc(
+      doc(db, "users", currentUser.uid),
+      { displayName: nextName, updatedAt: serverTimestamp() },
+      { merge: true }
+    );
+  } catch (_) {}
+});
+
+sendResetEmailBtn?.addEventListener("click", async () => {
+  const targetEmail = currentUser?.email;
+  if (!targetEmail) {
+    accountSecurityFeedback.className = "feedback-msg";
+    accountSecurityFeedback.textContent = "Email akun tidak tersedia untuk reset kata sandi.";
+    return;
+  }
+
+  accountSecurityFeedback.className = "feedback-msg";
+  accountSecurityFeedback.textContent = "";
+  sendResetEmailBtn.disabled = true;
+
+  try {
+    await sendPasswordResetEmail(auth, targetEmail);
+    accountSecurityFeedback.className = "feedback-msg success-text";
+    accountSecurityFeedback.textContent = "Tautan reset kata sandi telah dikirim ke email kamu.";
+    showToast("Email reset kata sandi terkirim!");
+  } catch (_) {
+    accountSecurityFeedback.className = "feedback-msg";
+    accountSecurityFeedback.textContent = "Gagal mengirim email reset. Coba beberapa saat lagi.";
+  } finally {
+    sendResetEmailBtn.disabled = false;
+  }
 });
 
 function applyTheme(theme, persistToServer = false) {
@@ -366,6 +441,9 @@ async function loadAllUserData() {
     const userDoc = await getDoc(doc(db, "users", currentUser.uid));
     if (userDoc.exists()) {
       const data = userDoc.data();
+      if (data.displayName) {
+        accountName.textContent = data.displayName;
+      }
       if (data.theme === "dark" || data.theme === "light") {
         applyTheme(data.theme, false);
       }
@@ -817,6 +895,8 @@ function openAppForUser(user) {
   authScreen.classList.add("hidden");
   appShell.classList.remove("hidden");
   accountName.textContent = user.displayName || "Pengguna Diary Stride";
+  editNameForm.classList.add("hidden");
+  accountSecurityFeedback.textContent = "";
   renderAccountSecrets();
   loadAllUserData();
 }

@@ -202,8 +202,25 @@
       <!-- Bagian 5: Akun -->
       <section id="view-akun" class="view-section" aria-label="Akun">
         <div class="account-card">
-          <p class="account-label">Profil Pengguna</p>
-          <h3 id="account-name" class="account-name">-</h3>
+          <div class="account-card-top">
+            <div>
+              <p class="account-label">Profil Pengguna</p>
+              <h3 id="account-name" class="account-name">-</h3>
+            </div>
+            <button type="button" id="edit-name-btn" class="mini-action-btn btn-press">Edit Nama</button>
+          </div>
+
+          <form id="edit-name-form" class="edit-name-form hidden" novalidate>
+            <div class="field-group">
+              <label for="account-name-input">Nama Panggilan Baru</label>
+              <input id="account-name-input" type="text" maxlength="50" placeholder="Nama panggilan kamu" />
+            </div>
+            <p id="account-name-feedback" class="feedback-msg" role="alert" aria-live="polite"></p>
+            <div class="modal-actions-row">
+              <button type="button" id="cancel-name-btn" class="btn-secondary btn-press">Batal</button>
+              <button type="submit" id="save-name-btn" class="btn-primary btn-press">Simpan Nama</button>
+            </div>
+          </form>
 
           <div class="secret-row">
             <span id="account-email" class="account-email">-</span>
@@ -254,7 +271,7 @@
         </div>
 
         <div class="account-card">
-          <p class="account-label">Preferensi Tampilan</p>
+          <p class="account-label">Preferensi &amp; Keamanan Akun</p>
           <div class="preference-row">
             <div>
               <p class="pref-title">Tema Aplikasi</p>
@@ -265,6 +282,16 @@
               <button type="button" id="pref-theme-dark" class="mode-btn btn-press">Gelap</button>
             </div>
           </div>
+
+          <div class="preference-row">
+            <div>
+              <p class="pref-title">Reset Kata Sandi</p>
+              <p class="pref-desc">Kirim tautan ubah sandi ke email akun</p>
+            </div>
+            <button type="button" id="send-reset-email-btn" class="mini-action-btn btn-press">Kirim Email</button>
+          </div>
+          <p id="account-security-feedback" class="feedback-msg" role="alert" aria-live="polite"></p>
+
           <button type="button" id="logout-btn" class="btn-secondary btn-press">Keluar dari Akun</button>
         </div>
       </section>

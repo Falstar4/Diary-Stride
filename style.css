@@ -262,6 +262,10 @@ body {
   color: var(--danger);
 }
 
+.feedback-msg.success-text {
+  color: var(--success);
+}
+
 /* Area Aplikasi Setelah Login */
 .app-shell {
   min-height: 100dvh;
@@ -608,15 +612,21 @@ body {
   color: #ffffff;
 }
 
-.delete-mini-btn {
+.delete-mini-btn,
+.mini-action-btn {
   border: 1px solid var(--border-subtle);
-  background: transparent;
-  color: var(--text-muted);
+  background-color: var(--bg-accent-soft);
+  color: var(--text-main);
   border-radius: 10px;
-  padding: 6px 10px;
-  font-size: 0.8rem;
+  padding: 7px 12px;
+  font-size: 0.82rem;
   font-weight: 600;
   cursor: pointer;
+}
+
+.delete-mini-btn {
+  background: transparent;
+  color: var(--text-muted);
 }
 
 .delete-mini-btn:hover {
@@ -698,6 +708,17 @@ body {
   margin-bottom: 14px;
 }
 
+.account-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.edit-name-form {
+  padding-top: 6px;
+}
+
 .secret-row {
   display: flex;
   align-items: center;
@@ -742,7 +763,7 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 8px;
+  margin-bottom: 4px;
 }
 
 .pref-title {
