@@ -109,6 +109,130 @@ const dayoneNoteInput = document.getElementById("dayone-note-input");
 const skipDayoneNoteBtn = document.getElementById("skip-dayone-note-btn");
 
 const THEME_STORAGE_KEY = "diary-stride-theme";
+
+// =========================================================================
+// LOGIKA KEAMANAN LOGIN (Rate limit bertingkat di localStorage + validasi daftar)
+// =========================================================================
+const LOGIN_SECURITY_KEY = "diary-stride-login-security";
+const MAX_ATTEMPTS_BEFORE_LOCK = 5;
+const BASE_LOCK_SECONDS = 30;
+const MIN_REGISTER_PASSWORD_LENGTH = 8;
+
+let loginLockIntervalId = null;
+
+function readLoginSecurityState() {
+  try {
+    const raw = localStorage.getItem(LOGIN_SECURITY_KEY);
+    if (!raw) {
+      return { failedAttempts: 0, lockCount: 0, lockUntil: 0 };
+    }
+    const parsed = JSON.parse(raw);
+    return {
+      failedAttempts: Number(parsed?.failedAttempts) || 0,
+      lockCount: Number(parsed?.lockCount) || 0,
+      lockUntil: Number(parsed?.lockUntil) || 0
+    };
+  } catch (_) {
+    return { failedAttempts: 0, lockCount: 0, lockUntil: 0 };
+  }
+}
+
+function writeLoginSecurityState(state) {
+  try {
+    localStorage.setItem(
+      LOGIN_SECURITY_KEY,
+      JSON.stringify({
+        failedAttempts: Math.max(0, Number(state.failedAttempts) || 0),
+        lockCount: Math.max(0, Number(state.lockCount) || 0),
+        lockUntil: Math.max(0, Number(state.lockUntil) || 0)
+      })
+    );
+  } catch (_) {}
+}
+
+function resetLoginSecurityState() {
+  writeLoginSecurityState({ failedAttempts: 0, lockCount: 0, lockUntil: 0 });
+  if (loginLockIntervalId) {
+    clearInterval(loginLockIntervalId);
+    loginLockIntervalId = null;
+  }
+  if (loginSubmitBtn) {
+    loginSubmitBtn.disabled = false;
+    loginSubmitBtn.textContent = "Masuk";
+  }
+}
+
+function getRemainingLockSeconds() {
+  const secState = readLoginSecurityState();
+  const diffMs = secState.lockUntil - Date.now();
+  return diffMs > 0 ? Math.ceil(diffMs / 1000) : 0;
+}
+
+function syncLoginLockUI() {
+  if (!loginSubmitBtn) return;
+  const remaining = getRemainingLockSeconds();
+
+  if (remaining > 0) {
+    loginSubmitBtn.disabled = true;
+    loginSubmitBtn.textContent = `Terkunci (${remaining}d)`;
+    if (!loginLockIntervalId) {
+      loginLockIntervalId = setInterval(() => {
+        const left = getRemainingLockSeconds();
+        if (left > 0) {
+          loginSubmitBtn.disabled = true;
+          loginSubmitBtn.textContent = `Terkunci (${left}d)`;
+        } else {
+          clearInterval(loginLockIntervalId);
+          loginLockIntervalId = null;
+          loginSubmitBtn.disabled = false;
+          loginSubmitBtn.textContent = "Masuk";
+          if (loginFeedback && loginFeedback.textContent.startsWith("Terlalu banyak percobaan")) {
+            loginFeedback.textContent = "";
+          }
+        }
+      }, 500);
+    }
+    return true;
+  }
+
+  if (loginLockIntervalId) {
+    clearInterval(loginLockIntervalId);
+    loginLockIntervalId = null;
+  }
+  loginSubmitBtn.disabled = false;
+  loginSubmitBtn.textContent = "Masuk";
+  return false;
+}
+
+function recordFailedLoginAttempt() {
+  const current = readLoginSecurityState();
+  const nextFailed = current.failedAttempts + 1;
+
+  if (nextFailed >= MAX_ATTEMPTS_BEFORE_LOCK) {
+    const nextLockCount = current.lockCount + 1;
+    // Kunci pertama 30 detik, lalu berlipat dua setiap kali terkunci lagi: 30, 60, 120, dst.
+    const lockSeconds = BASE_LOCK_SECONDS * Math.pow(2, nextLockCount - 1);
+    const lockUntil = Date.now() + lockSeconds * 1000;
+
+    writeLoginSecurityState({
+      failedAttempts: 0,
+      lockCount: nextLockCount,
+      lockUntil
+    });
+    syncLoginLockUI();
+    return `Email atau kata sandi salah. Tombol Masuk dikunci selama ${lockSeconds} detik.`;
+  }
+
+  writeLoginSecurityState({
+    failedAttempts: nextFailed,
+    lockCount: current.lockCount,
+    lockUntil: 0
+  });
+  const remainingAttempts = MAX_ATTEMPTS_BEFORE_LOCK - nextFailed;
+  return `Email atau kata sandi salah. Sisa percobaan: ${remainingAttempts}.`;
+}
+// =========================================================================
+
 const EYE_OPEN_SVG = `
   <svg class="eye-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
     <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
@@ -137,6 +261,9 @@ let isAccountUidVisible = false;
 const todayDate = new Date();
 let viewYear = todayDate.getFullYear();
 let viewMonth = todayDate.getMonth();
+
+// Sinkronkan status kunci saat halaman dimuat ulang
+syncLoginLockUI();
 
 function setEyeButtonState(btn, visible) {
   if (!btn) return;
@@ -364,18 +491,27 @@ function updateStatsSummary() {
   if (statArchiveCount) statArchiveCount.textContent = String(archiveItems.length);
 }
 
-function translateAuthError(errorCode) {
+function translateAuthError(errorCode, context = "login") {
+  if (errorCode === "auth/too-many-requests") {
+    return "Terlalu banyak percobaan. Coba lagi nanti.";
+  }
+  if (context === "login") {
+    if (
+      errorCode === "auth/invalid-email" ||
+      errorCode === "auth/user-not-found" ||
+      errorCode === "auth/wrong-password" ||
+      errorCode === "auth/invalid-credential"
+    ) {
+      return recordFailedLoginAttempt();
+    }
+  }
   switch (errorCode) {
     case "auth/invalid-email":
       return "Format email belum benar.";
-    case "auth/user-not-found":
-    case "auth/wrong-password":
-    case "auth/invalid-credential":
-      return "Email atau kata sandi tidak cocok.";
     case "auth/email-already-in-use":
       return "Email ini sudah terdaftar. Silakan masuk saja.";
     case "auth/weak-password":
-      return "Kata sandi minimal harus 6 karakter.";
+      return `Kata sandi minimal harus ${MIN_REGISTER_PASSWORD_LENGTH} karakter.`;
     case "auth/popup-closed-by-user":
     case "auth/cancelled-popup-request":
       return "Jendela masuk ditutup sebelum selesai. Coba lagi.";
@@ -386,7 +522,9 @@ function translateAuthError(errorCode) {
     case "auth/network-request-failed":
       return "Koneksi internet sedang bermasalah. Coba lagi sebentar.";
     default:
-      return "Tidak dapat memproses masuk. Pastikan metode login dan domain situs sudah aktif di Firebase.";
+      return context === "login"
+        ? "Email atau kata sandi salah."
+        : "Tidak dapat memproses pendaftaran. Periksa kembali data kamu.";
   }
 }
 
@@ -889,6 +1027,7 @@ closeReadJournalBtn.addEventListener("click", () => {
 });
 
 function openAppForUser(user) {
+  resetLoginSecurityState();
   currentUser = user;
   isAccountEmailVisible = false;
   isAccountUidVisible = false;
@@ -925,6 +1064,7 @@ onAuthStateChanged(auth, (user) => {
     isAccountUidVisible = false;
     appShell.classList.add("hidden");
     authScreen.classList.remove("hidden");
+    syncLoginLockUI();
   }
 });
 
@@ -935,6 +1075,7 @@ tabLogin.addEventListener("click", () => {
   registerForm.classList.remove("active");
   loginFeedback.textContent = "";
   registerFeedback.textContent = "";
+  syncLoginLockUI();
 });
 
 tabRegister.addEventListener("click", () => {
@@ -948,11 +1089,18 @@ tabRegister.addEventListener("click", () => {
 
 loginForm.addEventListener("submit", async (e) => {
   e.preventDefault();
+  if (syncLoginLockUI()) {
+    const left = getRemainingLockSeconds();
+    loginFeedback.textContent = `Terlalu banyak percobaan. Coba lagi dalam ${left} detik.`;
+    triggerShake(loginForm);
+    return;
+  }
+
   const email = document.getElementById("login-email").value.trim();
   const password = loginPasswordInput.value;
 
   if (!email || !password) {
-    loginFeedback.textContent = "Silakan isi email dan kata sandi terlebih dahulu.";
+    loginFeedback.textContent = recordFailedLoginAttempt();
     triggerShake(loginForm);
     return;
   }
@@ -965,11 +1113,10 @@ loginForm.addEventListener("submit", async (e) => {
     const cred = await signInWithEmailAndPassword(auth, email, password);
     openAppForUser(cred.user);
   } catch (err) {
-    loginFeedback.textContent = translateAuthError(err?.code);
+    loginFeedback.textContent = translateAuthError(err?.code, "login");
     triggerShake(loginForm);
   } finally {
-    loginSubmitBtn.disabled = false;
-    loginSubmitBtn.textContent = "Masuk";
+    syncLoginLockUI();
   }
 });
 
@@ -981,6 +1128,12 @@ registerForm.addEventListener("submit", async (e) => {
 
   if (!name || !email || !password) {
     registerFeedback.textContent = "Lengkapi nama, email, dan kata sandi untuk mendaftar.";
+    triggerShake(registerForm);
+    return;
+  }
+
+  if (password.length < MIN_REGISTER_PASSWORD_LENGTH) {
+    registerFeedback.textContent = `Kata sandi minimal ${MIN_REGISTER_PASSWORD_LENGTH} karakter.`;
     triggerShake(registerForm);
     return;
   }
@@ -1008,7 +1161,7 @@ registerForm.addEventListener("submit", async (e) => {
       }, { merge: true });
     } catch (_) {}
   } catch (err) {
-    registerFeedback.textContent = translateAuthError(err?.code);
+    registerFeedback.textContent = translateAuthError(err?.code, "register");
     triggerShake(registerForm);
   } finally {
     registerSubmitBtn.disabled = false;
@@ -1036,11 +1189,11 @@ googleAuthBtn.addEventListener("click", async () => {
         await signInWithRedirect(auth, googleProvider);
         return;
       } catch (redirErr) {
-        loginFeedback.textContent = translateAuthError(redirErr?.code);
+        loginFeedback.textContent = translateAuthError(redirErr?.code, "google");
         triggerShake(loginForm);
       }
     } else {
-      loginFeedback.textContent = translateAuthError(err?.code);
+      loginFeedback.textContent = translateAuthError(err?.code, "google");
       triggerShake(loginForm);
     }
   } finally {
