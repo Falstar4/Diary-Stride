@@ -220,29 +220,74 @@ function syncLoginLockUI() {
   return false;
 }
 
-function recordFailedLoginAttempt() {
+
+const MAX_LOCK_SECONDS = 3600;
+const MIN_HUMAN_INTERACTION_MS = 350;
+let loginFormFirstInteractionAt = 0;
+
+function markLoginHumanInteraction() {
+  if (!loginFormFirstInteractionAt) {
+    loginFormFirstInteractionAt = Date.now();
+  }
+}
+
+document.getElementById("login-email")?.addEventListener("input", markLoginHumanInteraction);
+loginPasswordInput?.addEventListener("input", markLoginHumanInteraction);
+loginForm?.addEventListener("focusin", markLoginHumanInteraction);
+
+function isLikelyAutomatedBotSubmission() {
+  if (!loginFormFirstInteractionAt) return true;
+  return Date.now() - loginFormFirstInteractionAt < MIN_HUMAN_INTERACTION_MS;
+}
+
+async function syncSecurityStateToUserDoc(state) {
+  if (!currentUser) return;
+  try {
+    await setDoc(
+      doc(db, "users", currentUser.uid),
+      {
+        loginSecurity: {
+          failedAttempts: Math.max(0, Number(state.failedAttempts) || 0),
+          lockCount: Math.max(0, Number(state.lockCount) || 0),
+          lockUntil: Math.max(0, Number(state.lockUntil) || 0),
+          updatedAt: serverTimestamp()
+        }
+      },
+      { merge: true }
+    );
+  } catch (_) {}
+}
+
+function recordFailedLoginAttempt(botDetected = false) {
   const current = readLoginSecurityState();
-  const nextFailed = current.failedAttempts + 1;
+  const nextFailed = botDetected ? MAX_ATTEMPTS_BEFORE_LOCK : current.failedAttempts + 1;
 
   if (nextFailed >= MAX_ATTEMPTS_BEFORE_LOCK) {
     const nextLockCount = current.lockCount + 1;
-    const lockSeconds = BASE_LOCK_SECONDS * Math.pow(2, nextLockCount - 1);
+    const rawSeconds = BASE_LOCK_SECONDS * Math.pow(2, nextLockCount - 1);
+    const lockSeconds = Math.min(MAX_LOCK_SECONDS, rawSeconds);
     const lockUntil = Date.now() + lockSeconds * 1000;
 
-    writeLoginSecurityState({
+    const nextState = {
       failedAttempts: 0,
       lockCount: nextLockCount,
       lockUntil
-    });
+    };
+    writeLoginSecurityState(nextState);
+    syncSecurityStateToUserDoc(nextState);
     syncLoginLockUI();
-    return `Email atau kata sandi salah. Tombol Masuk dikunci selama ${lockSeconds} detik.`;
+    return botDetected
+      ? `Aktivitas tidak wajar terdeteksi. Tombol Masuk dikunci selama ${lockSeconds} detik.`
+      : `Email atau kata sandi salah. Tombol Masuk dikunci selama ${lockSeconds} detik.`;
   }
 
-  writeLoginSecurityState({
+  const nextState = {
     failedAttempts: nextFailed,
     lockCount: current.lockCount,
     lockUntil: 0
-  });
+  };
+  writeLoginSecurityState(nextState);
+  syncSecurityStateToUserDoc(nextState);
   const remainingAttempts = MAX_ATTEMPTS_BEFORE_LOCK - nextFailed;
   return `Email atau kata sandi salah. Sisa percobaan: ${remainingAttempts}.`;
 }
@@ -1642,8 +1687,15 @@ loginForm.addEventListener("submit", async (e) => {
   const email = document.getElementById("login-email").value.trim();
   const password = loginPasswordInput.value;
 
+  if (isLikelyAutomatedBotSubmission()) {
+    loginFeedback.className = "feedback-msg";
+    loginFeedback.textContent = recordFailedLoginAttempt(true);
+    triggerShake(loginForm);
+    return;
+  }
+
   if (!email || !password) {
-    loginFeedback.textContent = recordFailedLoginAttempt();
+    loginFeedback.textContent = recordFailedLoginAttempt(false);
     triggerShake(loginForm);
     return;
   }
