@@ -1,4 +1,4 @@
-const CACHE_NAME = "diary-stride-pwa-v1";
+const CACHE_NAME = "diary-stride-pwa-v2";
 const ASSETS_TO_CACHE = [
   "./",
   "./index.html",
@@ -33,17 +33,15 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin) return;
 
   event.respondWith(
-    caches.match(event.request).then((cachedResponse) => {
-      if (cachedResponse) return cachedResponse;
-      return fetch(event.request)
-        .then((networkResponse) => {
-          if (networkResponse && networkResponse.status === 200) {
-            const copy = networkResponse.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy)).catch(() => {});
-          }
-          return networkResponse;
-        })
-        .catch(() => caches.match("./index.html"));
-    })
+    fetch(event.request)
+      .then((res) => {
+        if (res.status === 200) {
+          const copy = res.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy)).catch(() => {});
+        }
+        return res;
+      })
+      .catch(() => caches.match(event.request).then((hit) =>
+        hit || (event.request.mode === "navigate" ? caches.match("./index.html") : Response.error())))
   );
 });

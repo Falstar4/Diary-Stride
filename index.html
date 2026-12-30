@@ -23,7 +23,7 @@
 </head>
 <body>
   <!-- Loading Pembuka: Progress Ring -->
-  <div id="app-skeleton-screen" class="progress-ring-screen hidden" role="status" aria-live="polite" aria-label="Memuat Diary Stride">
+  <div id="app-skeleton-screen" class="progress-ring-screen" role="status" aria-live="polite" aria-label="Memuat Diary Stride">
     <div class="progress-ring-card">
       <svg class="progress-ring-svg" viewBox="0 0 64 64" aria-hidden="true">
         <circle class="progress-ring-track" cx="32" cy="32" r="26" fill="none" stroke-width="5" />
@@ -33,12 +33,20 @@
     </div>
   </div>
 
+  <script>
+  (function(){var p=0,c=document.getElementById('opening-progress-circle'),l=document.getElementById('opening-progress-label'),s=document.getElementById('app-skeleton-screen');
+  var t=setInterval(function(){if(s.classList.contains('hidden'))return clearInterval(t);p=Math.min(90,p+6);c.style.strokeDashoffset=163.36*(1-p/100);l.textContent='Memuat... '+p+'%'},100);
+  setTimeout(function(){s.classList.add('hidden')},8000)})();
+  </script>
+
   <!-- Layar Login dan Daftar (Auth Guard) -->
   <section id="auth-screen" class="auth-screen" aria-label="Masuk atau Daftar Akun">
     <div class="auth-card">
       <div class="auth-header">
+        <span class="connection-badge is-live" aria-live="polite">Terhubung: live</span>
+        <div id="login-buddy" class="login-buddy" aria-hidden="true">🙂</div>
         <div class="brand-inline-row" data-shared-origin="brand">
-          <img src="logo.jpg" alt="Logo Diary Stride" class="brand-logo-img" />
+          <img src="logo.jpg" alt="Logo Diary Stride" class="brand-logo-img" onerror="this.style.display='none'" />
           <h1 class="app-title">Diary Stride</h1>
         </div>
         <p class="app-subtitle">Jurnal harian jujur &amp; tantangan streak Day One.</p>
@@ -130,11 +138,11 @@
   <div id="app-shell" class="app-shell hidden">
     <header class="top-bar">
       <div class="top-bar-left">
-        <img src="logo.jpg" alt="Logo Diary Stride" class="top-bar-logo" />
+        <img src="logo.jpg" alt="Logo Diary Stride" class="top-bar-logo" onerror="this.style.display='none'" />
         <h2 id="page-title" class="page-title">Hari Ini</h2>
       </div>
       <div class="top-bar-meta">
-        <span id="connection-status-badge" class="connection-badge is-live" aria-live="polite">live</span>
+        <span id="connection-status-badge" class="connection-badge is-live" aria-live="polite">Terhubung: live</span>
         <button type="button" id="theme-toggle" class="icon-btn btn-press" aria-label="Ganti tema warna">
           Tema
         </button>
@@ -154,9 +162,9 @@
 
         <div class="journal-toolbar">
           <div class="realtime-datetime-wrap">
-            <span class="calendar-badge-icon" aria-hidden="true">📅</span>
+            <svg class="calendar-badge-icon" viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>
             <div>
-              <p class="today-label">Tanggal &amp; Waktu Real-Time</p>
+              <p class="today-label">Tanggal dan waktu sekarang</p>
               <h3 id="today-display" class="today-display">-</h3>
               <p id="realtime-clock-display" class="realtime-clock-text">--:--:--</p>
             </div>

@@ -1162,9 +1162,10 @@ async function loadAllUserData() {
     });
   } catch (_) {}
 
-  await archiveBrokenStreaksIfNeeded();
+  await Promise.race([archiveBrokenStreaksIfNeeded().catch(() => {}), new Promise((r) => setTimeout(r, 2000))]);
 
-  journalContent.value = journalsMap[todayKey]?.content || "";
+  journalContent.value = journalsMap[todayKey]?.content || journalContent.value;
+  setPostSaveActionsVisible(Boolean(journalsMap[todayKey]));
   setSelectedMood(journalsMap[todayKey]?.mood || null);
   renderCalendar();
   renderJournalList();
@@ -1569,7 +1570,7 @@ postSaveEditBtn?.addEventListener("click", () => {
 });
 
 postSaveRemoveBtn?.addEventListener("click", async () => {
-  if (!currentUser) return;
+  if (!currentUser || !confirm("Hapus diary hari ini?")) return;
   delete journalsMap[todayKey];
   journalContent.value = "";
   setSelectedMood(null);
@@ -1608,32 +1609,27 @@ journalForm.addEventListener("submit", async (e) => {
   const prevMood = journalsMap[todayKey]?.mood ?? null;
   const moodToSave = selectedTodayMood ?? prevMood;
 
-  try {
-    await setDoc(doc(db, "users", currentUser.uid, "journals", todayKey), {
-      date: todayKey,
-      content: text,
-      mood: moodToSave,
-      updatedAt: serverTimestamp()
-    }, { merge: true });
+  setDoc(doc(db, "users", currentUser.uid, "journals", todayKey), {
+    date: todayKey,
+    content: text,
+    mood: moodToSave,
+    updatedAt: serverTimestamp()
+  }, { merge: true }).catch(() => {
+    journalFeedback.textContent = "Gagal mengirim ke server. Periksa Firestore dan aturan keamanannya, lalu simpan lagi.";
+    showToast("Diary belum tersimpan di server");
+  });
 
-    journalsMap[todayKey] = {
-      ...(journalsMap[todayKey] || {}),
-      date: todayKey,
-      content: text,
-      mood: moodToSave
-    };
-    setTodayJournalEditorClosed(false);
-    setPostSaveActionsVisible(true);
-    renderCalendar();
-    renderJournalList();
-    renderWeeklyMoodChart();
-    updateStatsSummary();
-    updateReminderUI();
-    showToast("Diary hari ini tersimpan!");
-  } catch (err) {
-    journalFeedback.textContent = "Gagal menyimpan diary. Pastikan Firestore sudah aktif dan aturan keamanannya benar.";
-    triggerShake(journalForm);
-  }
+  journalsMap[todayKey] = { ...(journalsMap[todayKey] || {}), date: todayKey, content: text, mood: moodToSave };
+  setTodayJournalEditorClosed(false);
+  setPostSaveActionsVisible(true);
+  renderCalendar();
+  renderJournalList();
+  renderWeeklyMoodChart();
+  updateStatsSummary();
+  updateReminderUI();
+  showToast("Diary hari ini tersimpan!");
+  saveJournalBtn.textContent = "Tersimpan ✓";
+  setTimeout(() => (saveJournalBtn.textContent = "Simpan Diary"), 1500);
 });
 
 modeGridBtn.addEventListener("click", () => {
@@ -1714,6 +1710,8 @@ onAuthStateChanged(auth, (user) => {
     });
   } else {
     currentUser = null;
+    journalContent.value = "";
+    hideSkeletonScreen();
     isAccountEmailVisible = false;
     isAccountUidVisible = false;
     appShell.classList.add("hidden");
@@ -2081,17 +2079,12 @@ syncRealtimeDateTime();
 setInterval(syncRealtimeDateTime, 1000);
 
 function syncConnectionStatusLabel() {
-  const isOnline = typeof navigator === "undefined" ? true : navigator.onLine;
-  if (!connectionStatusBadge) return;
-  if (isOnline) {
-    connectionStatusBadge.textContent = "live";
-    connectionStatusBadge.classList.remove("is-offline");
-    connectionStatusBadge.classList.add("is-live");
-  } else {
-    connectionStatusBadge.textContent = "no internet";
-    connectionStatusBadge.classList.remove("is-live");
-    connectionStatusBadge.classList.add("is-offline");
-  }
+  const online = navigator.onLine;
+  document.querySelectorAll(".connection-badge").forEach((badge) => {
+    badge.textContent = online ? "Terhubung: live" : "Terputus: no internet";
+    badge.classList.toggle("is-live", online);
+    badge.classList.toggle("is-offline", !online);
+  });
 }
 
 syncConnectionStatusLabel();
@@ -2158,4 +2151,25 @@ document.querySelectorAll("button").forEach((btn) => {
   if (!btn.classList.contains("spring-btn")) {
     btn.classList.add("spring-btn");
   }
+});
+
+setProgressRingValue(25);
+
+
+// Login interaktif: maskot bereaksi pada kolom yang dipakai
+const loginBuddy = document.getElementById("login-buddy");
+function updateLoginBuddy() {
+  const el = document.activeElement;
+  let face = "🙂";
+  if (el?.id?.endsWith("-password")) face = el.type === "password" ? "🙈" : "🐵";
+  else if (el?.id?.endsWith("-email") || el?.id === "register-name") face = el.value ? "😄" : "👀";
+  if (loginBuddy && loginBuddy.textContent !== face) loginBuddy.textContent = face;
+}
+["focusin", "focusout", "input", "click"].forEach((type) =>
+  authCardEl?.addEventListener(type, () => setTimeout(updateLoginBuddy, 0))
+);
+
+// Visual feedback: getar singkat saat tombol ditekan (HP yang mendukung)
+document.addEventListener("click", (e) => {
+  if (e.target.closest("button")) navigator.vibrate?.(10);
 });
