@@ -100,6 +100,15 @@
     <main id="main-content" class="main-content">
       <!-- Bagian 1: Jurnal (Hari Ini) -->
       <section id="view-hari-ini" class="view-section active" aria-labelledby="page-title">
+        <!-- Pengingat Harian Menulis Diary -->
+        <div id="daily-reminder-banner" class="reminder-banner hidden" role="region" aria-label="Pengingat menulis diary">
+          <div class="reminder-banner-text">
+            <p class="reminder-banner-title">Pengingat Diary Harian</p>
+            <p id="daily-reminder-desc" class="reminder-banner-desc">Kamu belum menulis diary untuk hari ini.</p>
+          </div>
+          <button type="button" id="focus-journal-reminder-btn" class="mini-action-btn btn-press">Tulis Sekarang</button>
+        </div>
+
         <div class="journal-toolbar">
           <div>
             <p class="today-label">Tanggal Perangkat</p>
@@ -121,6 +130,16 @@
             <span id="journal-lock-badge" class="status-badge">Bisa diisi</span>
           </div>
           <form id="journal-form" novalidate>
+            <div class="mood-selector-row" role="group" aria-label="Mood hari ini">
+              <span class="mood-selector-label">Mood hari ini:</span>
+              <div class="mood-options">
+                <button type="button" class="mood-choice-btn btn-press" data-mood="1" aria-label="Mood 1: Buruk" title="1 - Buruk">😔</button>
+                <button type="button" class="mood-choice-btn btn-press" data-mood="2" aria-label="Mood 2: Kurang" title="2 - Kurang">😕</button>
+                <button type="button" class="mood-choice-btn btn-press" data-mood="3" aria-label="Mood 3: Biasa" title="3 - Biasa">😐</button>
+                <button type="button" class="mood-choice-btn btn-press" data-mood="4" aria-label="Mood 4: Baik" title="4 - Baik">🙂</button>
+                <button type="button" class="mood-choice-btn btn-press" data-mood="5" aria-label="Mood 5: Sangat Baik" title="5 - Sangat Baik">😄</button>
+              </div>
+            </div>
             <textarea
               id="journal-content"
               class="journal-textarea"
@@ -159,6 +178,18 @@
 
       <!-- Bagian 2: Daftar Day One -->
       <section id="view-daftar-day-one" class="view-section" aria-label="Daftar Day One">
+        <!-- Grafik Mood Weekly Minimalis -->
+        <div class="weekly-mood-card" aria-label="Grafik mood mingguan">
+          <div class="weekly-mood-header">
+            <div>
+              <p class="today-label">Ringkasan 7 Hari</p>
+              <h3 class="weekly-mood-title">Mood Weekly</h3>
+            </div>
+            <span id="weekly-mood-avg" class="status-badge">-</span>
+          </div>
+          <div id="weekly-mood-chart" class="weekly-mood-chart"></div>
+        </div>
+
         <div class="section-top-note">
           <p class="today-label">Tantangan Aktif</p>
           <p id="dayone-today-label" class="dayone-date-sub">-</p>
@@ -178,15 +209,20 @@
             <p class="today-label">Riwayat Tersimpan</p>
             <p class="dayone-date-sub">Diary &amp; Streak</p>
           </div>
-          <div class="mode-switch" role="tablist" aria-label="Filter arsip">
-            <button type="button" id="archive-filter-all" class="mode-btn active btn-press" role="tab" aria-selected="true">
-              Semua
-            </button>
-            <button type="button" id="archive-filter-diary" class="mode-btn btn-press" role="tab" aria-selected="false">
-              Diary
-            </button>
-            <button type="button" id="archive-filter-streak" class="mode-btn btn-press" role="tab" aria-selected="false">
-              Streak
+          <div class="archive-toolbar-right">
+            <div class="mode-switch" role="tablist" aria-label="Filter arsip">
+              <button type="button" id="archive-filter-all" class="mode-btn active btn-press" role="tab" aria-selected="true">
+                Semua
+              </button>
+              <button type="button" id="archive-filter-diary" class="mode-btn btn-press" role="tab" aria-selected="false">
+                Diary
+              </button>
+              <button type="button" id="archive-filter-streak" class="mode-btn btn-press" role="tab" aria-selected="false">
+                Streak
+              </button>
+            </div>
+            <button type="button" id="export-diary-pdf-btn" class="mini-action-btn btn-press">
+              Ekspor PDF
             </button>
           </div>
         </div>
@@ -275,20 +311,40 @@
           <div class="preference-row">
             <div>
               <p class="pref-title">Tema Aplikasi</p>
-              <p id="theme-status-label" class="pref-desc">Mode Terang (Es Biru)</p>
+              <p id="theme-status-label" class="pref-desc">Menyesuaikan Sistem</p>
             </div>
             <div class="mode-switch" role="group" aria-label="Pilih tema">
-              <button type="button" id="pref-theme-light" class="mode-btn active btn-press">Terang</button>
+              <button type="button" id="pref-theme-system" class="mode-btn active btn-press">Sistem</button>
+              <button type="button" id="pref-theme-light" class="mode-btn btn-press">Terang</button>
               <button type="button" id="pref-theme-dark" class="mode-btn btn-press">Gelap</button>
             </div>
           </div>
 
           <div class="preference-row">
             <div>
-              <p class="pref-title">Reset Kata Sandi</p>
-              <p class="pref-desc">Kirim tautan ubah sandi ke email akun</p>
+              <p class="pref-title">Pengingat Harian Diary</p>
+              <p class="pref-desc">Tampilkan pengingat &amp; notifikasi waktu menulis</p>
             </div>
-            <button type="button" id="send-reset-email-btn" class="mini-action-btn btn-press">Kirim Email</button>
+            <div class="reminder-controls">
+              <input id="reminder-time-input" type="time" class="reminder-time-input" aria-label="Waktu pengingat harian" value="20:00" />
+              <button type="button" id="toggle-reminder-btn" class="mini-action-btn btn-press" aria-pressed="true">Aktif</button>
+            </div>
+          </div>
+
+          <div class="preference-row">
+            <div>
+              <p class="pref-title">Ekspor Buku Harian</p>
+              <p class="pref-desc">Unduh atau cetak seluruh entri diary ke PDF</p>
+            </div>
+            <button type="button" id="account-export-pdf-btn" class="mini-action-btn btn-press">Ekspor PDF</button>
+          </div>
+
+          <div class="preference-row">
+            <div>
+              <p class="pref-title">Reset Kata Sandi</p>
+              <p class="pref-desc">Password tidak dapat di reset</p>
+            </div>
+            <button type="button" id="send-reset-email-btn" class="mini-action-btn btn-press" disabled>Tidak Tersedia</button>
           </div>
           <p id="account-security-feedback" class="feedback-msg" role="alert" aria-live="polite"></p>
 

@@ -4,7 +4,6 @@ import {
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
   updateProfile,
-  sendPasswordResetEmail,
   signInWithPopup,
   signInWithRedirect,
   getRedirectResult,
@@ -57,8 +56,18 @@ const statDiaryCount = document.getElementById("stat-diary-count");
 const statDayoneCount = document.getElementById("stat-dayone-count");
 const statArchiveCount = document.getElementById("stat-archive-count");
 const themeStatusLabel = document.getElementById("theme-status-label");
+const prefThemeSystem = document.getElementById("pref-theme-system");
 const prefThemeLight = document.getElementById("pref-theme-light");
 const prefThemeDark = document.getElementById("pref-theme-dark");
+
+// Pengingat & Ekspor PDF
+const dailyReminderBanner = document.getElementById("daily-reminder-banner");
+const dailyReminderDesc = document.getElementById("daily-reminder-desc");
+const focusJournalReminderBtn = document.getElementById("focus-journal-reminder-btn");
+const reminderTimeInput = document.getElementById("reminder-time-input");
+const toggleReminderBtn = document.getElementById("toggle-reminder-btn");
+const exportDiaryPdfBtn = document.getElementById("export-diary-pdf-btn");
+const accountExportPdfBtn = document.getElementById("account-export-pdf-btn");
 
 // Navigasi & Toast
 const pageTitle = document.getElementById("page-title");
@@ -73,7 +82,7 @@ const activityFeedback = document.getElementById("activity-feedback");
 const successToast = document.getElementById("success-toast");
 const successToastText = document.getElementById("success-toast-text");
 
-// Jurnal (Hari Ini)
+// Jurnal (Hari Ini) & Mood
 const todayDisplay = document.getElementById("today-display");
 const modeGridBtn = document.getElementById("mode-grid-btn");
 const modeListBtn = document.getElementById("mode-list-btn");
@@ -82,6 +91,9 @@ const journalListView = document.getElementById("journal-list-view");
 const journalForm = document.getElementById("journal-form");
 const journalContent = document.getElementById("journal-content");
 const journalFeedback = document.getElementById("journal-feedback");
+const moodChoiceBtns = document.querySelectorAll(".mood-choice-btn");
+const weeklyMoodChart = document.getElementById("weekly-mood-chart");
+const weeklyMoodAvg = document.getElementById("weekly-mood-avg");
 const prevMonthBtn = document.getElementById("prev-month-btn");
 const nextMonthBtn = document.getElementById("next-month-btn");
 const calendarMonthLabel = document.getElementById("calendar-month-label");
@@ -109,6 +121,8 @@ const dayoneNoteInput = document.getElementById("dayone-note-input");
 const skipDayoneNoteBtn = document.getElementById("skip-dayone-note-btn");
 
 const THEME_STORAGE_KEY = "diary-stride-theme";
+const REMINDER_STORAGE_KEY = "diary-stride-reminder";
+const MOOD_EMOJIS = { 1: "😔", 2: "😕", 3: "😐", 4: "🙂", 5: "😄" };
 
 // =========================================================================
 // LOGIKA KEAMANAN LOGIN (Rate limit bertingkat di localStorage + validasi daftar)
@@ -210,7 +224,6 @@ function recordFailedLoginAttempt() {
 
   if (nextFailed >= MAX_ATTEMPTS_BEFORE_LOCK) {
     const nextLockCount = current.lockCount + 1;
-    // Kunci pertama 30 detik, lalu berlipat dua setiap kali terkunci lagi: 30, 60, 120, dst.
     const lockSeconds = BASE_LOCK_SECONDS * Math.pow(2, nextLockCount - 1);
     const lockUntil = Date.now() + lockSeconds * 1000;
 
@@ -250,6 +263,7 @@ const EYE_CLOSED_SVG = `
 
 let currentUser = null;
 let journalsMap = {};
+let selectedTodayMood = null;
 let dayOneItems = [];
 let archiveItems = [];
 let pendingNoteActivityId = null;
@@ -262,7 +276,6 @@ const todayDate = new Date();
 let viewYear = todayDate.getFullYear();
 let viewMonth = todayDate.getMonth();
 
-// Sinkronkan status kunci saat halaman dimuat ulang
 syncLoginLockUI();
 
 function setEyeButtonState(btn, visible) {
@@ -367,62 +380,173 @@ editNameForm?.addEventListener("submit", async (e) => {
   } catch (_) {}
 });
 
-sendResetEmailBtn?.addEventListener("click", async () => {
-  const targetEmail = currentUser?.email;
-  if (!targetEmail) {
-    accountSecurityFeedback.className = "feedback-msg";
-    accountSecurityFeedback.textContent = "Email akun tidak tersedia untuk reset kata sandi.";
-    return;
-  }
-
+// Reset kata sandi dinonaktifkan sesuai catatan login: Password tidak dapat di reset
+sendResetEmailBtn?.addEventListener("click", () => {
   accountSecurityFeedback.className = "feedback-msg";
-  accountSecurityFeedback.textContent = "";
-  sendResetEmailBtn.disabled = true;
-
-  try {
-    await sendPasswordResetEmail(auth, targetEmail);
-    accountSecurityFeedback.className = "feedback-msg success-text";
-    accountSecurityFeedback.textContent = "Tautan reset kata sandi telah dikirim ke email kamu.";
-    showToast("Email reset kata sandi terkirim!");
-  } catch (_) {
-    accountSecurityFeedback.className = "feedback-msg";
-    accountSecurityFeedback.textContent = "Gagal mengirim email reset. Coba beberapa saat lagi.";
-  } finally {
-    sendResetEmailBtn.disabled = false;
-  }
+  accountSecurityFeedback.textContent = "Password tidak dapat di reset.";
 });
 
-function applyTheme(theme, persistToServer = false) {
-  const safeTheme = theme === "dark" ? "dark" : "light";
-  document.documentElement.setAttribute("data-theme", safeTheme);
+// =========================================================================
+// MODE TEMA (Sistem / Terang / Gelap)
+// =========================================================================
+const systemDarkMedia =
+  typeof window !== "undefined" && window.matchMedia
+    ? window.matchMedia("(prefers-color-scheme: dark)")
+    : null;
+
+function resolveEffectiveTheme(mode) {
+  if (mode === "light" || mode === "dark") return mode;
+  return systemDarkMedia && systemDarkMedia.matches ? "dark" : "light";
+}
+
+function applyThemeMode(mode, persistToServer = false) {
+  const safeMode = mode === "light" || mode === "dark" ? mode : "system";
+  const effectiveTheme = resolveEffectiveTheme(safeMode);
+  document.documentElement.setAttribute("data-theme", effectiveTheme);
+  document.documentElement.setAttribute("data-theme-mode", safeMode);
+
   try {
-    localStorage.setItem(THEME_STORAGE_KEY, safeTheme);
+    localStorage.setItem(THEME_STORAGE_KEY, safeMode);
   } catch (_) {}
 
   if (themeStatusLabel) {
-    themeStatusLabel.textContent =
-      safeTheme === "dark" ? "Mode Gelap (Galaksi)" : "Mode Terang (Es Biru)";
+    if (safeMode === "system") {
+      themeStatusLabel.textContent = `Menyesuaikan Sistem (${effectiveTheme === "dark" ? "Gelap" : "Terang"})`;
+    } else {
+      themeStatusLabel.textContent =
+        effectiveTheme === "dark" ? "Mode Gelap (Galaksi)" : "Mode Terang (Es Biru)";
+    }
   }
-  if (prefThemeLight && prefThemeDark) {
-    prefThemeLight.classList.toggle("active", safeTheme === "light");
-    prefThemeDark.classList.toggle("active", safeTheme === "dark");
-  }
+
+  prefThemeSystem?.classList.toggle("active", safeMode === "system");
+  prefThemeLight?.classList.toggle("active", safeMode === "light");
+  prefThemeDark?.classList.toggle("active", safeMode === "dark");
 
   if (persistToServer && currentUser) {
     setDoc(
       doc(db, "users", currentUser.uid),
-      { theme: safeTheme, updatedAt: serverTimestamp() },
+      { themeMode: safeMode, theme: effectiveTheme, updatedAt: serverTimestamp() },
       { merge: true }
     ).catch(() => {});
   }
 }
 
+function getCurrentThemeMode() {
+  return document.documentElement.getAttribute("data-theme-mode") || "system";
+}
+
 try {
-  const savedTheme = localStorage.getItem(THEME_STORAGE_KEY);
-  if (savedTheme === "dark" || savedTheme === "light") {
-    applyTheme(savedTheme, false);
+  const savedThemeMode = localStorage.getItem(THEME_STORAGE_KEY) || "system";
+  applyThemeMode(savedThemeMode, false);
+} catch (_) {
+  applyThemeMode("system", false);
+}
+
+systemDarkMedia?.addEventListener?.("change", () => {
+  if (getCurrentThemeMode() === "system") {
+    applyThemeMode("system", false);
   }
-} catch (_) {}
+});
+
+// =========================================================================
+// PENGINGAT HARIAN MENULIS DIARY
+// =========================================================================
+function readReminderSettings() {
+  try {
+    const raw = localStorage.getItem(REMINDER_STORAGE_KEY);
+    if (!raw) return { enabled: true, time: "20:00", lastNotifiedDate: "" };
+    const parsed = JSON.parse(raw);
+    return {
+      enabled: parsed?.enabled !== false,
+      time: typeof parsed?.time === "string" && parsed.time ? parsed.time : "20:00",
+      lastNotifiedDate: typeof parsed?.lastNotifiedDate === "string" ? parsed.lastNotifiedDate : ""
+    };
+  } catch (_) {
+    return { enabled: true, time: "20:00", lastNotifiedDate: "" };
+  }
+}
+
+function writeReminderSettings(next) {
+  try {
+    localStorage.setItem(REMINDER_STORAGE_KEY, JSON.stringify(next));
+  } catch (_) {}
+}
+
+function updateReminderUI() {
+  const settings = readReminderSettings();
+  if (reminderTimeInput) reminderTimeInput.value = settings.time;
+  if (toggleReminderBtn) {
+    toggleReminderBtn.textContent = settings.enabled ? "Aktif" : "Nonaktif";
+    toggleReminderBtn.setAttribute("aria-pressed", settings.enabled ? "true" : "false");
+  }
+
+  const hasTodayJournal = Boolean(journalsMap[todayKey]?.content?.trim());
+  if (!dailyReminderBanner) return;
+
+  if (!settings.enabled || hasTodayJournal) {
+    dailyReminderBanner.classList.add("hidden");
+    return;
+  }
+
+  dailyReminderBanner.classList.remove("hidden");
+  if (dailyReminderDesc) {
+    dailyReminderDesc.textContent = `Pengingat harian pukul ${settings.time} — belum ada diary untuk hari ini.`;
+  }
+}
+
+function checkScheduledReminderNotification() {
+  const settings = readReminderSettings();
+  if (!settings.enabled) return;
+  const hasTodayJournal = Boolean(journalsMap[todayKey]?.content?.trim());
+  if (hasTodayJournal || settings.lastNotifiedDate === todayKey) return;
+
+  const now = new Date();
+  const hh = String(now.getHours()).padStart(2, "0");
+  const mm = String(now.getMinutes()).padStart(2, "0");
+  const nowHM = `${hh}:${mm}`;
+
+  if (nowHM >= settings.time) {
+    settings.lastNotifiedDate = todayKey;
+    writeReminderSettings(settings);
+    showToast(`Pengingat: saatnya menulis diary hari ini (${settings.time})`);
+    if (typeof Notification !== "undefined" && Notification.permission === "granted") {
+      try {
+        new Notification("Diary Stride", {
+          body: "Jangan lupa tulis jurnal harianmu hari ini."
+        });
+      } catch (_) {}
+    }
+  }
+}
+
+toggleReminderBtn?.addEventListener("click", async () => {
+  const settings = readReminderSettings();
+  const nextEnabled = !settings.enabled;
+  if (nextEnabled && typeof Notification !== "undefined" && Notification.permission === "default") {
+    try {
+      await Notification.requestPermission();
+    } catch (_) {}
+  }
+  writeReminderSettings({ ...settings, enabled: nextEnabled });
+  updateReminderUI();
+  showToast(nextEnabled ? "Pengingat harian diaktifkan" : "Pengingat harian dimatikan");
+});
+
+reminderTimeInput?.addEventListener("change", () => {
+  const settings = readReminderSettings();
+  const nextTime = reminderTimeInput.value || "20:00";
+  writeReminderSettings({ ...settings, time: nextTime, lastNotifiedDate: "" });
+  updateReminderUI();
+  showToast(`Waktu pengingat diatur ke ${nextTime}`);
+});
+
+focusJournalReminderBtn?.addEventListener("click", () => {
+  const homeNav = document.querySelector('.nav-item[data-target="view-hari-ini"]');
+  if (homeNav) homeNav.click();
+  journalContent?.focus();
+});
+
+setInterval(checkScheduledReminderNotification, 30000);
 
 function toDateKey(dateObj) {
   const y = dateObj.getFullYear();
@@ -484,6 +608,137 @@ function escapeHtml(str) {
     "'": "&#39;"
   }[ch]));
 }
+
+// =========================================================================
+// MOOD HARIAN & GRAFIK MOOD WEEKLY MINIMALIS
+// =========================================================================
+function setSelectedMood(moodValue) {
+  const parsed = Number(moodValue);
+  selectedTodayMood = parsed >= 1 && parsed <= 5 ? parsed : null;
+  moodChoiceBtns.forEach((btn) => {
+    const val = Number(btn.getAttribute("data-mood"));
+    btn.classList.toggle("active", selectedTodayMood === val);
+  });
+}
+
+moodChoiceBtns.forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const val = Number(btn.getAttribute("data-mood"));
+    setSelectedMood(selectedTodayMood === val ? null : val);
+  });
+});
+
+function renderWeeklyMoodChart() {
+  if (!weeklyMoodChart) return;
+  weeklyMoodChart.innerHTML = "";
+
+  const scores = [];
+  for (let offset = 6; offset >= 0; offset--) {
+    const dt = new Date(todayDate);
+    dt.setDate(dt.getDate() - offset);
+    const key = toDateKey(dt);
+    const moodVal = Number(journalsMap[key]?.mood) || 0;
+    const dayShort = dt.toLocaleDateString("id-ID", { weekday: "short" });
+    if (moodVal >= 1 && moodVal <= 5) scores.push(moodVal);
+
+    const heightPct = moodVal >= 1 && moodVal <= 5 ? Math.round((moodVal / 5) * 100) : 0;
+    const emoji = MOOD_EMOJIS[moodVal] || "·";
+
+    const col = document.createElement("div");
+    col.className = "mood-bar-col";
+    col.innerHTML = `
+      <span class="mood-bar-emoji" aria-hidden="true">${emoji}</span>
+      <div class="mood-bar-track">
+        <div class="mood-bar-fill ${heightPct === 0 ? "empty" : ""}" style="height: ${heightPct}%;"></div>
+      </div>
+      <span class="mood-bar-day">${escapeHtml(dayShort)}</span>
+    `;
+    weeklyMoodChart.appendChild(col);
+  }
+
+  if (weeklyMoodAvg) {
+    if (scores.length === 0) {
+      weeklyMoodAvg.textContent = "Belum ada data";
+    } else {
+      const avg = (scores.reduce((a, b) => a + b, 0) / scores.length).toFixed(1);
+      weeklyMoodAvg.textContent = `Rata-rata ${avg}/5`;
+    }
+  }
+}
+
+// =========================================================================
+// EKSPOR BUKU HARIAN KE PDF (Print-ready HTML report)
+// =========================================================================
+function exportDiaryToPDF() {
+  const entries = Object.keys(journalsMap)
+    .sort((a, b) => a.localeCompare(b))
+    .map((key) => ({
+      dateKey: key,
+      dateLabel: formatDateID(key),
+      mood: Number(journalsMap[key]?.mood) || 0,
+      content: journalsMap[key]?.content || ""
+    }))
+    .filter((item) => item.content.trim().length > 0);
+
+  if (entries.length === 0) {
+    showToast("Belum ada isi diary untuk diekspor");
+    return;
+  }
+
+  const authorName = escapeHtml(accountName?.textContent || "Pengguna Diary Stride");
+  const rowsHtml = entries
+    .map((item) => {
+      const moodBadge = item.mood >= 1 && item.mood <= 5
+        ? ` — Mood: ${MOOD_EMOJIS[item.mood]} (${item.mood}/5)`
+        : "";
+      return `
+        <article style="border:1px solid #cbd5e1;border-radius:10px;padding:14px 16px;margin-bottom:14px;page-break-inside:avoid;">
+          <div style="font-weight:700;font-size:14px;margin-bottom:6px;color:#0f172a;">
+            ${escapeHtml(item.dateLabel)}${moodBadge}
+          </div>
+          <div style="font-size:13px;line-height:1.6;white-space:pre-wrap;color:#1e293b;">
+            ${escapeHtml(item.content)}
+          </div>
+        </article>
+      `;
+    })
+    .join("");
+
+  const printWin = window.open("", "_blank", "width=820,height=680");
+  if (!printWin) {
+    showToast("Izinkan pop-up untuk mengekspor PDF");
+    return;
+  }
+
+  printWin.document.open();
+  printWin.document.write(`
+    <!DOCTYPE html>
+    <html lang="id">
+    <head>
+      <meta charset="UTF-8" />
+      <title>Buku Harian - Diary Stride</title>
+      <style>
+        body { font-family: system-ui, -apple-system, sans-serif; margin: 28px; color: #0f172a; }
+        h1 { font-size: 20px; margin-bottom: 4px; }
+        .sub { font-size: 12px; color: #475569; margin-bottom: 20px; }
+      </style>
+    </head>
+    <body>
+      <h1>Buku Harian — Diary Stride</h1>
+      <p class="sub">Penulis: ${authorName} · Total Entri: ${entries.length}</p>
+      ${rowsHtml}
+    </body>
+    </html>
+  `);
+  printWin.document.close();
+  printWin.focus();
+  setTimeout(() => {
+    printWin.print();
+  }, 200);
+}
+
+exportDiaryPdfBtn?.addEventListener("click", exportDiaryToPDF);
+accountExportPdfBtn?.addEventListener("click", exportDiaryToPDF);
 
 function updateStatsSummary() {
   if (statDiaryCount) statDiaryCount.textContent = String(Object.keys(journalsMap).length);
@@ -582,8 +837,10 @@ async function loadAllUserData() {
       if (data.displayName) {
         accountName.textContent = data.displayName;
       }
-      if (data.theme === "dark" || data.theme === "light") {
-        applyTheme(data.theme, false);
+      if (data.themeMode === "system" || data.themeMode === "light" || data.themeMode === "dark") {
+        applyThemeMode(data.themeMode, false);
+      } else if (data.theme === "dark" || data.theme === "light") {
+        applyThemeMode(data.theme, false);
       }
     }
   } catch (_) {}
@@ -615,11 +872,15 @@ async function loadAllUserData() {
   await archiveBrokenStreaksIfNeeded();
 
   journalContent.value = journalsMap[todayKey]?.content || "";
+  setSelectedMood(journalsMap[todayKey]?.mood || null);
   renderCalendar();
   renderJournalList();
+  renderWeeklyMoodChart();
   renderDayOneList();
   renderArchiveList();
   updateStatsSummary();
+  updateReminderUI();
+  checkScheduledReminderNotification();
 }
 
 function renderDayOneList(animatedId = null) {
@@ -816,6 +1077,7 @@ function renderArchiveList() {
       kind: "diary",
       sortKey: dateKey,
       dateKey,
+      mood: Number(journalsMap[dateKey]?.mood) || 0,
       content: journalsMap[dateKey]?.content || ""
     }));
 
@@ -850,9 +1112,10 @@ function renderArchiveList() {
     const card = document.createElement("div");
     card.className = "archive-card";
     if (entry.kind === "diary") {
+      const moodSuffix = entry.mood >= 1 && entry.mood <= 5 ? ` · ${MOOD_EMOJIS[entry.mood]}` : "";
       card.innerHTML = `
         <div class="archive-card-head">
-          <p class="archive-title">📖 ${formatDateID(entry.dateKey)}</p>
+          <p class="archive-title">📖 ${formatDateID(entry.dateKey)}${moodSuffix}</p>
           <span class="archive-type-badge">Diary</span>
         </div>
         <p class="archive-note">${escapeHtml(entry.content)}</p>
@@ -909,9 +1172,12 @@ function renderCalendar() {
         readJournalModal.classList.remove("hidden");
       } else {
         const entry = journalsMap[dateKey];
+        const moodLine = entry?.mood >= 1 && entry?.mood <= 5 ? `Mood: ${MOOD_EMOJIS[entry.mood]} (${entry.mood}/5)
+
+` : "";
         readJournalDate.textContent = formatDateID(dateKey);
         readJournalStatus.textContent = "Terkunci (Hanya Baca)";
-        readJournalBody.textContent = entry?.content || "Tidak ada catatan diary pada tanggal ini.";
+        readJournalBody.textContent = moodLine + (entry?.content || "Tidak ada catatan diary pada tanggal ini.");
         readJournalModal.classList.remove("hidden");
       }
     });
@@ -938,19 +1204,24 @@ function renderJournalList() {
   }
 
   entries.forEach((key) => {
+    const moodVal = Number(journalsMap[key]?.mood) || 0;
+    const moodTag = moodVal >= 1 && moodVal <= 5 ? ` ${MOOD_EMOJIS[moodVal]}` : "";
     const item = document.createElement("div");
     item.className = "journal-list-item";
     item.innerHTML = `
-      <p class="journal-list-item-date">${formatDateID(key)}</p>
+      <p class="journal-list-item-date">${formatDateID(key)}${moodTag}</p>
       <p class="journal-list-item-text">${escapeHtml(journalsMap[key].content || "")}</p>
     `;
     item.addEventListener("click", () => {
       if (key === todayKey) {
         journalContent.focus();
       } else {
+        const mLine = moodVal >= 1 && moodVal <= 5 ? `Mood: ${MOOD_EMOJIS[moodVal]} (${moodVal}/5)
+
+` : "";
         readJournalDate.textContent = formatDateID(key);
         readJournalStatus.textContent = "Terkunci (Hanya Baca)";
-        readJournalBody.textContent = journalsMap[key].content || "";
+        readJournalBody.textContent = mLine + (journalsMap[key].content || "");
         readJournalModal.classList.remove("hidden");
       }
     });
@@ -970,17 +1241,28 @@ journalForm.addEventListener("submit", async (e) => {
   }
 
   journalFeedback.textContent = "";
+  const prevMood = journalsMap[todayKey]?.mood ?? null;
+  const moodToSave = selectedTodayMood ?? prevMood;
+
   try {
     await setDoc(doc(db, "users", currentUser.uid, "journals", todayKey), {
       date: todayKey,
       content: text,
+      mood: moodToSave,
       updatedAt: serverTimestamp()
     }, { merge: true });
 
-    journalsMap[todayKey] = { date: todayKey, content: text };
+    journalsMap[todayKey] = {
+      ...(journalsMap[todayKey] || {}),
+      date: todayKey,
+      content: text,
+      mood: moodToSave
+    };
     renderCalendar();
     renderJournalList();
+    renderWeeklyMoodChart();
     updateStatsSummary();
+    updateReminderUI();
     showToast("Diary hari ini tersimpan!");
   } catch (err) {
     journalFeedback.textContent = "Gagal menyimpan diary. Pastikan Firestore sudah aktif dan aturan keamanannya benar.";
@@ -1206,13 +1488,14 @@ logoutBtn.addEventListener("click", async () => {
 });
 
 themeToggle.addEventListener("click", () => {
-  const current = document.documentElement.getAttribute("data-theme");
-  const next = current === "dark" ? "light" : "dark";
-  applyTheme(next, true);
+  const effective = document.documentElement.getAttribute("data-theme") || "light";
+  const next = effective === "dark" ? "light" : "dark";
+  applyThemeMode(next, true);
 });
 
-prefThemeLight.addEventListener("click", () => applyTheme("light", true));
-prefThemeDark.addEventListener("click", () => applyTheme("dark", true));
+prefThemeSystem?.addEventListener("click", () => applyThemeMode("system", true));
+prefThemeLight?.addEventListener("click", () => applyThemeMode("light", true));
+prefThemeDark?.addEventListener("click", () => applyThemeMode("dark", true));
 
 navItems.forEach((btn) => {
   btn.addEventListener("click", () => {
