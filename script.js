@@ -7,6 +7,7 @@ import {
   updateProfile,
   EmailAuthProvider,
   linkWithCredential,
+  updatePassword,
   signInWithPopup,
   signInWithRedirect,
   getRedirectResult,
@@ -49,6 +50,13 @@ const accountNameInput = document.getElementById("account-name-input");
 const cancelNameBtn = document.getElementById("cancel-name-btn");
 const accountNameFeedback = document.getElementById("account-name-feedback");
 const sendResetEmailBtn = document.getElementById("send-reset-email-btn");
+const openSetPasswordBtn = document.getElementById("open-set-password-btn");
+const setPasswordForm = document.getElementById("set-password-form");
+const accountNewPasswordInput = document.getElementById("account-new-password-input");
+const cancelSetPasswordBtn = document.getElementById("cancel-set-password-btn");
+const saveSetPasswordBtn = document.getElementById("save-set-password-btn");
+const accountPasswordFeedback = document.getElementById("account-password-feedback");
+const passwordLinkStatusDesc = document.getElementById("password-link-status-desc");
 const accountSecurityFeedback = document.getElementById("account-security-feedback");
 const toggleAccountEmailBtn = document.getElementById("toggle-account-email");
 const toggleAccountUidBtn = document.getElementById("toggle-account-uid");
@@ -318,6 +326,28 @@ function clearPendingPasswordLink() {
   } catch (_) {}
 }
 
+function updatePasswordProviderStatusUI(user) {
+  if (!passwordLinkStatusDesc || !openSetPasswordBtn) return;
+  const hasPassword = Array.isArray(user?.providerData) &&
+    user.providerData.some((p) => p?.providerId === "password");
+  const hasGoogle = Array.isArray(user?.providerData) &&
+    user.providerData.some((p) => p?.providerId === "google.com");
+
+  if (hasPassword && hasGoogle) {
+    passwordLinkStatusDesc.textContent = "Terhubung dengan Google & Kata Sandi (bisa login keduanya)";
+    openSetPasswordBtn.textContent = "Ubah Sandi";
+  } else if (hasPassword) {
+    passwordLinkStatusDesc.textContent = "Login dengan Email & Kata Sandi aktif";
+    openSetPasswordBtn.textContent = "Ubah Sandi";
+  } else if (hasGoogle) {
+    passwordLinkStatusDesc.textContent = "Akun Google belum memiliki kata sandi — klik Atur Sandi untuk mengaktifkan";
+    openSetPasswordBtn.textContent = "Atur Sandi";
+  } else {
+    passwordLinkStatusDesc.textContent = "Hubungkan atau perbarui kata sandi untuk masuk tanpa Google";
+    openSetPasswordBtn.textContent = "Atur Sandi";
+  }
+}
+
 async function linkPasswordToCurrentGoogleUserIfNeeded(user) {
   if (!user || !user.email) return;
   const pending = readPendingPasswordLink();
@@ -333,7 +363,13 @@ async function linkPasswordToCurrentGoogleUserIfNeeded(user) {
     user.providerData.some((p) => p?.providerId === "password");
 
   if (hasPasswordProvider) {
-    clearPendingPasswordLink();
+    try {
+      await updatePassword(user, pending.password);
+      clearPendingPasswordLink();
+      showToast("Kata sandi akun berhasil diperbarui!");
+    } catch (_) {
+      clearPendingPasswordLink();
+    }
     return;
   }
 
@@ -343,11 +379,93 @@ async function linkPasswordToCurrentGoogleUserIfNeeded(user) {
     clearPendingPasswordLink();
     showToast("Kata sandi berhasil dihubungkan ke akun Google!");
   } catch (err) {
-    if (err?.code === "auth/provider-already-linked" || err?.code === "auth/credential-already-in-use") {
+    if (err?.code === "auth/provider-already-linked") {
+      try {
+        await updatePassword(user, pending.password);
+      } catch (_) {}
       clearPendingPasswordLink();
+    } else if (err?.code === "auth/credential-already-in-use") {
+      clearPendingPasswordLink();
+      if (accountSecurityFeedback) {
+        accountSecurityFeedback.className = "feedback-msg";
+        accountSecurityFeedback.textContent =
+          "Kata sandi tersebut sudah dipakai akun email lain. Gunakan kata sandi yang berbeda atau masuk langsung dengan email & sandi.";
+      }
     }
   }
 }
+
+openSetPasswordBtn?.addEventListener("click", () => {
+  if (!currentUser || !setPasswordForm) return;
+  if (accountPasswordFeedback) accountPasswordFeedback.textContent = "";
+  if (accountNewPasswordInput) accountNewPasswordInput.value = "";
+  setPasswordForm.classList.remove("hidden");
+  accountNewPasswordInput?.focus();
+});
+
+cancelSetPasswordBtn?.addEventListener("click", () => {
+  setPasswordForm?.classList.add("hidden");
+  if (accountPasswordFeedback) accountPasswordFeedback.textContent = "";
+});
+
+setPasswordForm?.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const activeUser = auth.currentUser || currentUser;
+  if (!activeUser) return;
+
+  const newPass = accountNewPasswordInput?.value || "";
+  if (newPass.length < MIN_REGISTER_PASSWORD_LENGTH) {
+    if (accountPasswordFeedback) {
+      accountPasswordFeedback.className = "feedback-msg";
+      accountPasswordFeedback.textContent = `Kata sandi minimal ${MIN_REGISTER_PASSWORD_LENGTH} karakter.`;
+    }
+    triggerShake(setPasswordForm);
+    return;
+  }
+
+  if (saveSetPasswordBtn) {
+    saveSetPasswordBtn.disabled = true;
+    saveSetPasswordBtn.textContent = "Menyimpan...";
+  }
+  if (accountPasswordFeedback) accountPasswordFeedback.textContent = "";
+
+  try {
+    const hasPasswordProvider = Array.isArray(activeUser.providerData) &&
+      activeUser.providerData.some((p) => p?.providerId === "password");
+
+    if (hasPasswordProvider) {
+      await updatePassword(activeUser, newPass);
+      showToast("Kata sandi berhasil diperbarui!");
+    } else if (activeUser.email) {
+      const cred = EmailAuthProvider.credential(activeUser.email, newPass);
+      await linkWithCredential(activeUser, cred);
+      showToast("Kata sandi berhasil dihubungkan ke akun!");
+    }
+
+    setPasswordForm.classList.add("hidden");
+    updatePasswordProviderStatusUI(activeUser);
+  } catch (err) {
+    if (accountPasswordFeedback) {
+      accountPasswordFeedback.className = "feedback-msg";
+      if (err?.code === "auth/requires-recent-login") {
+        accountPasswordFeedback.textContent =
+          "Demi keamanan, keluar lalu masuk kembali dengan Google terlebih dahulu sebelum mengatur kata sandi.";
+      } else if (err?.code === "auth/credential-already-in-use") {
+        accountPasswordFeedback.textContent =
+          "Kredensial email & sandi ini sudah terhubung ke akun lain.";
+      } else {
+        accountPasswordFeedback.textContent =
+          "Tidak dapat menyimpan kata sandi saat ini. Coba masuk ulang lewat Google lalu coba lagi.";
+      }
+    }
+    triggerShake(setPasswordForm);
+  } finally {
+    if (saveSetPasswordBtn) {
+      saveSetPasswordBtn.disabled = false;
+      saveSetPasswordBtn.textContent = "Simpan Sandi";
+    }
+  }
+});
 
 async function getSignInMethodsSafe(email) {
   try {
@@ -1405,6 +1523,8 @@ function openAppForUser(user) {
   appShell.classList.remove("hidden");
   accountName.textContent = user.displayName || "Pengguna Diary Stride";
   editNameForm.classList.add("hidden");
+  setPasswordForm?.classList.add("hidden");
+  updatePasswordProviderStatusUI(user);
   accountSecurityFeedback.textContent = "";
   renderAccountSecrets();
   loadAllUserData();

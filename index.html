@@ -339,11 +339,23 @@
 
           <div class="preference-row">
             <div>
-              <p class="pref-title">Reset Kata Sandi</p>
-              <p class="pref-desc">Password tidak dapat di reset</p>
+              <p class="pref-title">Kata Sandi Login Email</p>
+              <p id="password-link-status-desc" class="pref-desc">Hubungkan atau perbarui kata sandi untuk masuk tanpa Google</p>
             </div>
-            <button type="button" id="send-reset-email-btn" class="mini-action-btn btn-press" disabled>Tidak Tersedia</button>
+            <button type="button" id="open-set-password-btn" class="mini-action-btn btn-press">Atur Sandi</button>
           </div>
+
+          <form id="set-password-form" class="edit-name-form hidden" novalidate>
+            <div class="field-group">
+              <label for="account-new-password-input">Kata Sandi Baru (Minimal 8 Karakter)</label>
+              <input id="account-new-password-input" type="password" minlength="8" placeholder="Masukkan kata sandi baru" autocomplete="new-password" />
+            </div>
+            <p id="account-password-feedback" class="feedback-msg" role="alert" aria-live="polite"></p>
+            <div class="modal-actions-row">
+              <button type="button" id="cancel-set-password-btn" class="btn-secondary btn-press">Batal</button>
+              <button type="submit" id="save-set-password-btn" class="btn-primary btn-press">Simpan Sandi</button>
+            </div>
+          </form>
           <p id="account-security-feedback" class="feedback-msg" role="alert" aria-live="polite"></p>
 
           <button type="button" id="logout-btn" class="btn-secondary btn-press">Keluar dari Akun</button>
