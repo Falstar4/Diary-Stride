@@ -1523,6 +1523,76 @@ function renderJournalList() {
   });
 }
 
+const postSaveDiaryActions = document.getElementById("post-save-diary-actions");
+const postSaveViewBtn = document.getElementById("post-save-view-btn");
+const postSaveEditBtn = document.getElementById("post-save-edit-btn");
+const postSaveRemoveBtn = document.getElementById("post-save-remove-btn");
+const postSaveCloseBtn = document.getElementById("post-save-close-btn");
+const saveJournalBtn = document.getElementById("save-journal-btn");
+
+function setPostSaveActionsVisible(visible) {
+  if (!postSaveDiaryActions) return;
+  postSaveDiaryActions.classList.toggle("hidden", !visible);
+}
+
+function setTodayJournalEditorClosed(closed) {
+  journalContent?.classList.toggle("hidden", closed);
+  saveJournalBtn?.classList.toggle("hidden", closed);
+  document.querySelector(".mood-selector-row")?.classList.toggle("hidden", closed);
+  postSaveCloseBtn?.classList.toggle("hidden", closed);
+  if (postSaveDiaryActions && !postSaveDiaryActions.classList.contains("hidden")) {
+    postSaveViewBtn?.classList.remove("hidden");
+    postSaveEditBtn?.classList.remove("hidden");
+    postSaveRemoveBtn?.classList.remove("hidden");
+  }
+}
+
+postSaveViewBtn?.addEventListener("click", () => {
+  const entry = journalsMap[todayKey];
+  const contentText = entry?.content || journalContent?.value?.trim() || "";
+  if (!contentText) {
+    journalFeedback.textContent = "Belum ada isi diary untuk dilihat.";
+    return;
+  }
+  const moodVal = Number(entry?.mood ?? selectedTodayMood) || 0;
+  const moodLine = moodVal >= 1 && moodVal <= 5 ? `Mood: ${MOOD_EMOJIS[moodVal]} (${moodVal}/5)\n\n` : "";
+  readJournalDate.textContent = formatDateID(todayKey);
+  readJournalStatus.textContent = "Diary Hari Ini";
+  readJournalBody.textContent = moodLine + contentText;
+  readJournalModal.classList.remove("hidden");
+});
+
+postSaveEditBtn?.addEventListener("click", () => {
+  setTodayJournalEditorClosed(false);
+  journalContent.value = journalsMap[todayKey]?.content || journalContent.value || "";
+  journalContent?.focus();
+});
+
+postSaveRemoveBtn?.addEventListener("click", async () => {
+  if (!currentUser) return;
+  delete journalsMap[todayKey];
+  journalContent.value = "";
+  setSelectedMood(null);
+  setTodayJournalEditorClosed(false);
+  setPostSaveActionsVisible(false);
+  journalFeedback.textContent = "";
+  renderCalendar();
+  renderJournalList();
+  renderWeeklyMoodChart();
+  updateStatsSummary();
+  updateReminderUI();
+  showToast("Diary hari ini dihapus");
+
+  try {
+    await deleteDoc(doc(db, "users", currentUser.uid, "journals", todayKey));
+  } catch (_) {}
+});
+
+postSaveCloseBtn?.addEventListener("click", () => {
+  setTodayJournalEditorClosed(true);
+  setPostSaveActionsVisible(true);
+});
+
 journalForm.addEventListener("submit", async (e) => {
   e.preventDefault();
   if (!currentUser) return;
@@ -1552,6 +1622,8 @@ journalForm.addEventListener("submit", async (e) => {
       content: text,
       mood: moodToSave
     };
+    setTodayJournalEditorClosed(false);
+    setPostSaveActionsVisible(true);
     renderCalendar();
     renderJournalList();
     renderWeeklyMoodChart();
@@ -2067,5 +2139,23 @@ window.addEventListener("hashchange", () => {
     open404Page();
   } else {
     close404Page();
+  }
+});
+
+
+function triggerVisualFeedback(el, message) {
+  if (el) {
+    el.classList.remove("btn-press");
+    void el.offsetWidth;
+    el.classList.add("btn-press");
+  }
+  if (message) {
+    showToast(message);
+  }
+}
+
+document.querySelectorAll("button").forEach((btn) => {
+  if (!btn.classList.contains("spring-btn")) {
+    btn.classList.add("spring-btn");
   }
 });

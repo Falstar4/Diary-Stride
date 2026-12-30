@@ -195,9 +195,15 @@
             ></textarea>
             <div class="journal-actions">
               <p id="journal-feedback" class="feedback-msg" role="alert" aria-live="polite"></p>
-              <button type="submit" id="save-journal-btn" class="btn-primary btn-press">
+              <button type="submit" id="save-journal-btn" class="btn-primary btn-press spring-btn">
                 Simpan Diary
               </button>
+              <div id="post-save-diary-actions" class="post-save-actions hidden" role="group" aria-label="Aksi diary tersimpan">
+                <button type="button" id="post-save-view-btn" class="mini-action-btn spring-btn">Lihat</button>
+                <button type="button" id="post-save-edit-btn" class="mini-action-btn spring-btn">Edit</button>
+                <button type="button" id="post-save-remove-btn" class="delete-mini-btn spring-btn">Remove</button>
+                <button type="button" id="post-save-close-btn" class="mini-action-btn spring-btn">Tutup Diary</button>
+              </div>
             </div>
           </form>
         </div>
