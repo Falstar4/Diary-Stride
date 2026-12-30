@@ -1317,3 +1317,66 @@ body {
 .skeleton-cell {
   height: 64px;
 }
+
+
+/* =========================================================================
+   Liquid Glass UI + Pertahankan Mode Otomatis Tema (System)
+   ========================================================================= */
+.auth-card,
+.top-bar,
+.journal-card,
+.journal-panel,
+.weekly-mood-card,
+.dayone-card,
+.archive-card,
+.account-card,
+.stat-card,
+.empty-state,
+.reminder-banner,
+.bottom-nav,
+.modal-card,
+.icon-btn,
+.mini-action-btn,
+.mode-switch {
+  backdrop-filter: blur(22px) saturate(165%);
+  -webkit-backdrop-filter: blur(22px) saturate(165%);
+}
+
+:root,
+[data-theme="light"] {
+  --lg-surface: rgba(255, 255, 255, 0.62);
+  --lg-border: rgba(255, 255, 255, 0.78);
+  --lg-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 12px 32px rgba(15, 23, 42, 0.08);
+}
+
+[data-theme="dark"] {
+  --lg-surface: rgba(49, 46, 129, 0.54);
+  --lg-border: rgba(196, 181, 253, 0.28);
+  --lg-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 14px 36px rgba(15, 23, 42, 0.34);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-theme-mode="system"] {
+    --lg-surface: rgba(49, 46, 129, 0.54);
+    --lg-border: rgba(196, 181, 253, 0.28);
+    --lg-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 14px 36px rgba(15, 23, 42, 0.34);
+  }
+}
+
+.auth-card,
+.top-bar,
+.journal-card,
+.journal-panel,
+.weekly-mood-card,
+.dayone-card,
+.archive-card,
+.account-card,
+.stat-card,
+.empty-state,
+.reminder-banner,
+.bottom-nav,
+.modal-card {
+  background-color: var(--lg-surface);
+  border-color: var(--lg-border);
+  box-shadow: var(--lg-highlight);
+}

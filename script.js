@@ -1924,3 +1924,21 @@ addActivityForm.addEventListener("submit", async (e) => {
   const dayOneNavBtn = document.querySelector('.nav-item[data-target="view-daftar-day-one"]');
   if (dayOneNavBtn) dayOneNavBtn.click();
 });
+
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+  });
+}
+
+window.addEventListener("online", () => {
+  showToast("Koneksi kembali aktif — data offline tersinkron otomatis");
+  if (currentUser) {
+    loadAllUserData().catch(() => {});
+  }
+});
+
+window.addEventListener("offline", () => {
+  showToast("Mode offline aktif — perubahan tetap tersimpan di perangkat");
+});

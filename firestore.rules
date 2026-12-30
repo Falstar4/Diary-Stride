@@ -1,0 +1,50 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Fungsi bantuan: cek apakah pengguna sudah login
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    // Fungsi bantuan: cek apakah userId cocok dengan UID pengguna yang sedang login
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // Fungsi bantuan: cek apakah status keamanan login / anti-bot valid pada dokumen pengguna
+    function hasValidSecurityState() {
+      return !request.resource.data.keys().hasAny(['loginSecurity'])
+        || (
+          request.resource.data.loginSecurity is map
+          && (!('failedAttempts' in request.resource.data.loginSecurity)
+              || (request.resource.data.loginSecurity.failedAttempts is int
+                  && request.resource.data.loginSecurity.failedAttempts >= 0
+                  && request.resource.data.loginSecurity.failedAttempts <= 100))
+          && (!('lockCount' in request.resource.data.loginSecurity)
+              || (request.resource.data.loginSecurity.lockCount is int
+                  && request.resource.data.loginSecurity.lockCount >= 0
+                  && request.resource.data.loginSecurity.lockCount <= 50))
+          && (!('lockUntil' in request.resource.data.loginSecurity)
+              || (request.resource.data.loginSecurity.lockUntil is int
+                  || request.resource.data.loginSecurity.lockUntil is float))
+        );
+    }
+
+    // Dokumen utama pengguna dan seluruh sub-koleksinya (jurnal, tantangan day one, arsip, dll.)
+    match /users/{userId} {
+      allow read, delete: if isOwner(userId);
+      allow create: if isOwner(userId) && hasValidSecurityState();
+      allow update: if isOwner(userId) && hasValidSecurityState();
+
+      match /{document=**} {
+        allow read, create, update, delete: if isOwner(userId);
+      }
+    }
+
+    // Tolak semua akses ke jalur lain yang tidak diizinkan
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
