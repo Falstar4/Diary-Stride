@@ -13,6 +13,21 @@
   --success: #16a34a;
 }
 
+@media (prefers-color-scheme: dark) {
+  :root[data-theme-mode="system"] {
+    --bg-page: #1e1b4b;
+    --bg-surface: #312e81;
+    --bg-accent-soft: #3730a3;
+    --color-primary: #9333ea;
+    --color-primary-strong: #a855f7;
+    --text-main: #f8fafc;
+    --text-muted: #cbd5e1;
+    --border-subtle: #4338ca;
+    --danger: #f87171;
+    --success: #4ade80;
+  }
+}
+
 [data-theme="dark"] {
   --bg-page: #1e1b4b;
   --bg-surface: #312e81;
@@ -426,7 +441,6 @@ body {
   margin-bottom: 12px;
 }
 
-/* Pemilih Mood Minimalis */
 .mood-selector-row {
   display: flex;
   flex-wrap: wrap;
@@ -780,6 +794,11 @@ body {
   font-size: 0.82rem;
   font-weight: 600;
   cursor: pointer;
+}
+
+.delete-mini-btn {
+  background: transparent;
+  color: var(--text-muted);
 }
 
 .delete-mini-btn:hover {

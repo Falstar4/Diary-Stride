@@ -21,7 +21,6 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { auth, googleProvider, db } from "./firebase.js";
 
-// Elemen utama Login / Daftar & Aplikasi
 const authScreen = document.getElementById("auth-screen");
 const appShell = document.getElementById("app-shell");
 const tabLogin = document.getElementById("tab-login");
@@ -38,7 +37,6 @@ const googleAuthBtn = document.getElementById("google-auth-btn");
 const loginFeedback = document.getElementById("login-feedback");
 const registerFeedback = document.getElementById("register-feedback");
 
-// Profil Akun & Statistik
 const accountName = document.getElementById("account-name");
 const accountEmail = document.getElementById("account-email");
 const accountUid = document.getElementById("account-uid");
@@ -60,7 +58,6 @@ const prefThemeSystem = document.getElementById("pref-theme-system");
 const prefThemeLight = document.getElementById("pref-theme-light");
 const prefThemeDark = document.getElementById("pref-theme-dark");
 
-// Pengingat & Ekspor PDF
 const dailyReminderBanner = document.getElementById("daily-reminder-banner");
 const dailyReminderDesc = document.getElementById("daily-reminder-desc");
 const focusJournalReminderBtn = document.getElementById("focus-journal-reminder-btn");
@@ -69,7 +66,6 @@ const toggleReminderBtn = document.getElementById("toggle-reminder-btn");
 const exportDiaryPdfBtn = document.getElementById("export-diary-pdf-btn");
 const accountExportPdfBtn = document.getElementById("account-export-pdf-btn");
 
-// Navigasi & Toast
 const pageTitle = document.getElementById("page-title");
 const themeToggle = document.getElementById("theme-toggle");
 const navItems = document.querySelectorAll(".nav-item");
@@ -82,7 +78,6 @@ const activityFeedback = document.getElementById("activity-feedback");
 const successToast = document.getElementById("success-toast");
 const successToastText = document.getElementById("success-toast-text");
 
-// Jurnal (Hari Ini) & Mood
 const todayDisplay = document.getElementById("today-display");
 const modeGridBtn = document.getElementById("mode-grid-btn");
 const modeListBtn = document.getElementById("mode-list-btn");
@@ -105,7 +100,6 @@ const readJournalDate = document.getElementById("read-journal-date");
 const readJournalStatus = document.getElementById("read-journal-status");
 const readJournalBody = document.getElementById("read-journal-body");
 
-// Day One & Arsip
 const dayoneTodayLabel = document.getElementById("dayone-today-label");
 const dayoneListContainer = document.getElementById("dayone-list-container");
 const archiveListContainer = document.getElementById("archive-list-container");
@@ -124,9 +118,6 @@ const THEME_STORAGE_KEY = "diary-stride-theme";
 const REMINDER_STORAGE_KEY = "diary-stride-reminder";
 const MOOD_EMOJIS = { 1: "😔", 2: "😕", 3: "😐", 4: "🙂", 5: "😄" };
 
-// =========================================================================
-// LOGIKA KEAMANAN LOGIN (Rate limit bertingkat di localStorage + validasi daftar)
-// =========================================================================
 const LOGIN_SECURITY_KEY = "diary-stride-login-security";
 const MAX_ATTEMPTS_BEFORE_LOCK = 5;
 const BASE_LOCK_SECONDS = 30;
@@ -244,7 +235,6 @@ function recordFailedLoginAttempt() {
   const remainingAttempts = MAX_ATTEMPTS_BEFORE_LOCK - nextFailed;
   return `Email atau kata sandi salah. Sisa percobaan: ${remainingAttempts}.`;
 }
-// =========================================================================
 
 const EYE_OPEN_SVG = `
   <svg class="eye-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -380,23 +370,30 @@ editNameForm?.addEventListener("submit", async (e) => {
   } catch (_) {}
 });
 
-// Reset kata sandi dinonaktifkan sesuai catatan login: Password tidak dapat di reset
 sendResetEmailBtn?.addEventListener("click", () => {
   accountSecurityFeedback.className = "feedback-msg";
   accountSecurityFeedback.textContent = "Password tidak dapat di reset.";
 });
 
-// =========================================================================
-// MODE TEMA (Sistem / Terang / Gelap)
-// =========================================================================
 const systemDarkMedia =
   typeof window !== "undefined" && window.matchMedia
     ? window.matchMedia("(prefers-color-scheme: dark)")
     : null;
 
+function getSystemPrefersDark() {
+  if (typeof window !== "undefined" && typeof window.matchMedia === "function") {
+    return window.matchMedia("(prefers-color-scheme: dark)").matches;
+  }
+  return false;
+}
+
 function resolveEffectiveTheme(mode) {
   if (mode === "light" || mode === "dark") return mode;
-  return systemDarkMedia && systemDarkMedia.matches ? "dark" : "light";
+  return getSystemPrefersDark() ? "dark" : "light";
+}
+
+function getCurrentThemeMode() {
+  return document.documentElement.getAttribute("data-theme-mode") || "system";
 }
 
 function applyThemeMode(mode, persistToServer = false) {
@@ -418,6 +415,15 @@ function applyThemeMode(mode, persistToServer = false) {
     }
   }
 
+  if (themeToggle) {
+    themeToggle.textContent =
+      safeMode === "system"
+        ? `Sistem (${effectiveTheme === "dark" ? "Gelap" : "Terang"})`
+        : effectiveTheme === "dark"
+          ? "Gelap"
+          : "Terang";
+  }
+
   prefThemeSystem?.classList.toggle("active", safeMode === "system");
   prefThemeLight?.classList.toggle("active", safeMode === "light");
   prefThemeDark?.classList.toggle("active", safeMode === "dark");
@@ -431,26 +437,43 @@ function applyThemeMode(mode, persistToServer = false) {
   }
 }
 
-function getCurrentThemeMode() {
-  return document.documentElement.getAttribute("data-theme-mode") || "system";
+function getSavedThemeModeOrSystem() {
+  try {
+    const saved = localStorage.getItem(THEME_STORAGE_KEY);
+    if (saved === "light" || saved === "dark" || saved === "system") {
+      return saved;
+    }
+  } catch (_) {}
+  return "system";
+}
+
+function syncThemeWithSystemIfNeeded() {
+  if (getCurrentThemeMode() === "system") {
+    applyThemeMode("system", false);
+  }
 }
 
 try {
-  const savedThemeMode = localStorage.getItem(THEME_STORAGE_KEY) || "system";
-  applyThemeMode(savedThemeMode, false);
+  applyThemeMode(getSavedThemeModeOrSystem(), false);
 } catch (_) {
   applyThemeMode("system", false);
 }
 
-systemDarkMedia?.addEventListener?.("change", () => {
-  if (getCurrentThemeMode() === "system") {
-    applyThemeMode("system", false);
+if (systemDarkMedia) {
+  if (typeof systemDarkMedia.addEventListener === "function") {
+    systemDarkMedia.addEventListener("change", syncThemeWithSystemIfNeeded);
+  } else if (typeof systemDarkMedia.addListener === "function") {
+    systemDarkMedia.addListener(syncThemeWithSystemIfNeeded);
+  }
+}
+
+window.addEventListener("focus", syncThemeWithSystemIfNeeded);
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) {
+    syncThemeWithSystemIfNeeded();
   }
 });
 
-// =========================================================================
-// PENGINGAT HARIAN MENULIS DIARY
-// =========================================================================
 function readReminderSettings() {
   try {
     const raw = localStorage.getItem(REMINDER_STORAGE_KEY);
@@ -609,9 +632,6 @@ function escapeHtml(str) {
   }[ch]));
 }
 
-// =========================================================================
-// MOOD HARIAN & GRAFIK MOOD WEEKLY MINIMALIS
-// =========================================================================
 function setSelectedMood(moodValue) {
   const parsed = Number(moodValue);
   selectedTodayMood = parsed >= 1 && parsed <= 5 ? parsed : null;
@@ -666,9 +686,6 @@ function renderWeeklyMoodChart() {
   }
 }
 
-// =========================================================================
-// EKSPOR BUKU HARIAN KE PDF (Print-ready HTML report)
-// =========================================================================
 function exportDiaryToPDF() {
   const entries = Object.keys(journalsMap)
     .sort((a, b) => a.localeCompare(b))
