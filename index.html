@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Diary Stride</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Layar Login dan Daftar (tampil langsung saat belum login / Auth Guard) -->
+  <section id="auth-screen" class="auth-screen" aria-label="Masuk atau Daftar Akun">
+    <div class="auth-card">
+      <div class="auth-header">
+        <span class="brand-badge" aria-hidden="true">DS</span>
+        <h1 class="app-title">Diary Stride</h1>
+        <p class="app-subtitle">Jurnal harian jujur &amp; tantangan streak Day One.</p>
+      </div>
+
+      <!-- Tombol pilih tab Masuk atau Daftar -->
+      <div class="auth-tabs" role="tablist">
+        <button type="button" id="tab-login" class="auth-tab active" role="tab" aria-selected="true">
+          Masuk
+        </button>
+        <button type="button" id="tab-register" class="auth-tab" role="tab" aria-selected="false">
+          Daftar
+        </button>
+      </div>
+
+      <!-- Form Masuk -->
+      <form id="login-form" class="auth-form active" novalidate>
+        <div class="field-group">
+          <label for="login-email">Email</label>
+          <input id="login-email" type="email" placeholder="nama@email.com" autocomplete="email" />
+        </div>
+        <div class="field-group">
+          <label for="login-password">Kata Sandi</label>
+          <input id="login-password" type="password" placeholder="Masukkan kata sandi" autocomplete="current-password" />
+        </div>
+        <p id="login-feedback" class="feedback-msg" role="alert" aria-live="polite"></p>
+        <button type="submit" id="login-submit-btn" class="btn-primary btn-press">Masuk</button>
+        <button type="button" id="google-auth-btn" class="btn-secondary btn-press">
+          Lanjutkan dengan Google
+        </button>
+      </form>
+
+      <!-- Form Daftar -->
+      <form id="register-form" class="auth-form" novalidate>
+        <div class="field-group">
+          <label for="register-name">Nama Panggilan</label>
+          <input id="register-name" type="text" placeholder="Nama kamu" autocomplete="name" />
+        </div>
+        <div class="field-group">
+          <label for="register-email">Email</label>
+          <input id="register-email" type="email" placeholder="nama@email.com" autocomplete="email" />
+        </div>
+        <div class="field-group">
+          <label for="register-password">Kata Sandi</label>
+          <input id="register-password" type="password" placeholder="Minimal 6 karakter" autocomplete="new-password" />
+        </div>
+        <p id="register-feedback" class="feedback-msg" role="alert" aria-live="polite"></p>
+        <button type="submit" id="register-submit-btn" class="btn-primary btn-press">Buat Akun</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- Area Utama Aplikasi (muncul setelah login) -->
+  <div id="app-shell" class="app-shell hidden">
+    <header class="top-bar">
+      <h2 id="page-title" class="page-title">Hari Ini</h2>
+      <button type="button" id="theme-toggle" class="icon-btn btn-press" aria-label="Ganti tema warna">
+        Tema
+      </button>
+    </header>
+
+    <main id="main-content" class="main-content">
+      <!-- Bagian 1: Jurnal (Hari Ini) -->
+      <section id="view-hari-ini" class="view-section active" aria-labelledby="page-title">
+        <div class="journal-toolbar">
+          <div>
+            <p class="today-label">Tanggal Perangkat</p>
+            <h3 id="today-display" class="today-display">-</h3>
+          </div>
+          <div class="mode-switch" role="tablist" aria-label="Mode tampilan jurnal">
+            <button type="button" id="mode-grid-btn" class="mode-btn active btn-press" role="tab" aria-selected="true">
+              Kotak-kotak
+            </button>
+            <button type="button" id="mode-list-btn" class="mode-btn btn-press" role="tab" aria-selected="false">
+              Daftar
+            </button>
+          </div>
+        </div>
+
+        <!-- Form tulis/edit diary khusus hari ini -->
+        <div class="journal-card">
+          <div class="journal-card-header">
+            <h4 id="journal-editor-title">Diary Hari Ini</h4>
+            <span id="journal-lock-badge" class="status-badge">Bisa diisi</span>
+          </div>
+          <form id="journal-form" novalidate>
+            <textarea
+              id="journal-content"
+              class="journal-textarea"
+              rows="5"
+              placeholder="Ceritakan harimu di sini... Hanya hari ini yang bisa ditulis dan diedit."
+            ></textarea>
+            <div class="journal-actions">
+              <p id="journal-feedback" class="feedback-msg" role="alert" aria-live="polite"></p>
+              <button type="submit" id="save-journal-btn" class="btn-primary btn-press">
+                Simpan Diary
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Tampilan Mode Kotak-kotak (Kalender Per Bulan) -->
+        <div id="journal-grid-view" class="journal-panel">
+          <div class="calendar-header">
+            <button type="button" id="prev-month-btn" class="icon-btn btn-press" aria-label="Bulan sebelumnya">‹</button>
+            <h4 id="calendar-month-label">-</h4>
+            <button type="button" id="next-month-btn" class="icon-btn btn-press" aria-label="Bulan berikutnya">›</button>
+          </div>
+          <div class="calendar-weekdays" aria-hidden="true">
+            <span>Min</span><span>Sen</span><span>Sel</span><span>Rab</span><span>Kam</span><span>Jum</span><span>Sab</span>
+          </div>
+          <div id="calendar-grid" class="calendar-grid"></div>
+          <p class="calendar-legend">
+            <span class="legend-dot filled"></span> Sudah terisi
+            <span class="legend-dot today"></span> Hari ini
+          </p>
+        </div>
+
+        <!-- Tampilan Mode Daftar (Entri Bulan Ini) -->
+        <div id="journal-list-view" class="journal-panel hidden">
+          <div id="journal-list-container" class="journal-list"></div>
+        </div>
+      </section>
+
+      <!-- Bagian 2: Daftar Day One -->
+      <section id="view-daftar-day-one" class="view-section" aria-label="Daftar Day One">
+        <div class="empty-state">
+          <p class="empty-title">Belum ada tantangan Day One.</p>
+          <p class="empty-desc">Tekan tombol + di tengah untuk menambah aktivitas.</p>
+        </div>
+      </section>
+
+      <!-- Bagian 4: Arsip -->
+      <section id="view-arsip" class="view-section" aria-label="Arsip">
+        <div class="empty-state">
+          <p class="empty-title">Belum ada arsip diary atau streak.</p>
+          <p class="empty-desc">Riwayat streak yang berakhir akan tersimpan di sini.</p>
+        </div>
+      </section>
+
+      <!-- Bagian 5: Akun -->
+      <section id="view-akun" class="view-section" aria-label="Akun">
+        <div class="account-card">
+          <p class="account-label">Profil Pengguna</p>
+          <h3 id="account-name" class="account-name">-</h3>
+          <p id="account-email" class="account-email">-</p>
+          <p id="account-uid" class="account-uid">UID: -</p>
+          <button type="button" id="logout-btn" class="btn-secondary btn-press">Keluar dari Akun</button>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Navigation Bar (5 tombol, tombol + di tengah) -->
+    <nav class="bottom-nav" aria-label="Navigasi Utama">
+      <button type="button" class="nav-item active btn-press" data-target="view-hari-ini" data-title="Hari Ini">
+        <span class="nav-icon" aria-hidden="true">📖</span>
+        <span class="nav-label">Hari Ini</span>
+      </button>
+
+      <button type="button" class="nav-item btn-press" data-target="view-daftar-day-one" data-title="Daftar Day One">
+        <span class="nav-icon" aria-hidden="true">🔥</span>
+        <span class="nav-label">Daftar Day One</span>
+      </button>
+
+      <!-- Tombol tengah (+) membuka form Tambah Aktivitas Day One -->
+      <button type="button" id="open-add-activity-btn" class="nav-center-btn btn-press" aria-label="Tambah Aktivitas Day One">
+        <span class="plus-icon" aria-hidden="true">+</span>
+      </button>
+
+      <button type="button" class="nav-item btn-press" data-target="view-arsip" data-title="Arsip">
+        <span class="nav-icon" aria-hidden="true">📚</span>
+        <span class="nav-label">Arsip</span>
+      </button>
+
+      <button type="button" class="nav-item btn-press" data-target="view-akun" data-title="Akun">
+        <span class="nav-icon" aria-hidden="true">👤</span>
+        <span class="nav-label">Akun</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Modal / Form Tambah Aktivitas Day One (dipicu tombol tengah +) -->
+  <div id="add-activity-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-activity-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modal-activity-title">Tambah Aktivitas Day One</h3>
+        <button type="button" id="close-add-activity-btn" class="icon-btn btn-press" aria-label="Tutup form">✕</button>
+      </div>
+      <form id="add-activity-form" novalidate>
+        <div class="field-group">
+          <label for="activity-title">Judul Tantangan</label>
+          <input id="activity-title" type="text" placeholder="Contoh: Olahraga, Baca Buku" />
+        </div>
+        <div class="field-group">
+          <label for="activity-icon">Ikon</label>
+          <input id="activity-icon" type="text" placeholder="Contoh: 🏃‍♂️ atau 📖" />
+        </div>
+        <div class="field-group">
+          <label for="activity-target">Target</label>
+          <input id="activity-target" type="text" placeholder="Contoh: Centang setiap hari" />
+        </div>
+        <p id="activity-feedback" class="feedback-msg" role="alert" aria-live="polite"></p>
+        <button type="submit" class="btn-primary btn-press">Simpan Aktivitas</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Baca Diary Hari Lain (Terkunci / Hanya Baca) -->
+  <div id="read-journal-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="read-journal-date">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="read-journal-date">-</h3>
+        <button type="button" id="close-read-journal-btn" class="icon-btn btn-press" aria-label="Tutup">✕</button>
+      </div>
+      <p id="read-journal-status" class="status-badge locked">Terkunci</p>
+      <p id="read-journal-body" class="read-journal-body"></p>
+    </div>
+  </div>
+
+  <!-- Toast Perayaan Simpan Diary -->
+  <div id="success-toast" class="success-toast hidden" role="status" aria-live="polite">
+    <span class="check-icon" aria-hidden="true">✓</span>
+    <span id="success-toast-text">Tersimpan!</span>
+  </div>
+
+  <!-- Memuat script sebagai ES Module agar bisa mengimpor firebase.js -->
+  <script type="module" src="script.js"></script>
+</body>
+</html>
