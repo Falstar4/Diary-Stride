@@ -11,14 +11,17 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import {
   doc,
+  getDoc,
   setDoc,
+  addDoc,
+  deleteDoc,
   collection,
   getDocs,
   serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { auth, googleProvider, db } from "./firebase.js";
 
-// Elemen utama layar Login/Daftar dan aplikasi
+// Elemen utama Login / Daftar & Aplikasi
 const authScreen = document.getElementById("auth-screen");
 const appShell = document.getElementById("app-shell");
 const tabLogin = document.getElementById("tab-login");
@@ -31,13 +34,19 @@ const googleAuthBtn = document.getElementById("google-auth-btn");
 const loginFeedback = document.getElementById("login-feedback");
 const registerFeedback = document.getElementById("register-feedback");
 
-// Elemen profil Akun
+// Profil Akun & Statistik
 const accountName = document.getElementById("account-name");
 const accountEmail = document.getElementById("account-email");
 const accountUid = document.getElementById("account-uid");
 const logoutBtn = document.getElementById("logout-btn");
+const statDiaryCount = document.getElementById("stat-diary-count");
+const statDayoneCount = document.getElementById("stat-dayone-count");
+const statArchiveCount = document.getElementById("stat-archive-count");
+const themeStatusLabel = document.getElementById("theme-status-label");
+const prefThemeLight = document.getElementById("pref-theme-light");
+const prefThemeDark = document.getElementById("pref-theme-dark");
 
-// Elemen navigasi & toast
+// Navigasi & Toast
 const pageTitle = document.getElementById("page-title");
 const themeToggle = document.getElementById("theme-toggle");
 const navItems = document.querySelectorAll(".nav-item");
@@ -50,7 +59,7 @@ const activityFeedback = document.getElementById("activity-feedback");
 const successToast = document.getElementById("success-toast");
 const successToastText = document.getElementById("success-toast-text");
 
-// Elemen Jurnal (Hari Ini)
+// Jurnal (Hari Ini)
 const todayDisplay = document.getElementById("today-display");
 const modeGridBtn = document.getElementById("mode-grid-btn");
 const modeListBtn = document.getElementById("mode-list-btn");
@@ -70,13 +79,67 @@ const readJournalDate = document.getElementById("read-journal-date");
 const readJournalStatus = document.getElementById("read-journal-status");
 const readJournalBody = document.getElementById("read-journal-body");
 
+// Day One & Arsip
+const dayoneTodayLabel = document.getElementById("dayone-today-label");
+const dayoneListContainer = document.getElementById("dayone-list-container");
+const archiveListContainer = document.getElementById("archive-list-container");
+const archiveFilterAll = document.getElementById("archive-filter-all");
+const archiveFilterDiary = document.getElementById("archive-filter-diary");
+const archiveFilterStreak = document.getElementById("archive-filter-streak");
+const dayoneNoteModal = document.getElementById("dayone-note-modal");
+const closeDayoneNoteBtn = document.getElementById("close-dayone-note-btn");
+const dayoneNoteTitle = document.getElementById("dayone-note-title");
+const dayoneNoteSubtitle = document.getElementById("dayone-note-subtitle");
+const dayoneNoteForm = document.getElementById("dayone-note-form");
+const dayoneNoteInput = document.getElementById("dayone-note-input");
+const skipDayoneNoteBtn = document.getElementById("skip-dayone-note-btn");
+
+const THEME_STORAGE_KEY = "diary-stride-theme";
+
 let currentUser = null;
 let journalsMap = {};
+let dayOneItems = [];
+let archiveItems = [];
+let pendingNoteActivityId = null;
+let activeArchiveFilter = "all";
+
 const todayDate = new Date();
 let viewYear = todayDate.getFullYear();
 let viewMonth = todayDate.getMonth();
 
-// Format tanggal perangkat menjadi kunci YYYY-MM-DD
+function applyTheme(theme, persistToServer = false) {
+  const safeTheme = theme === "dark" ? "dark" : "light";
+  document.documentElement.setAttribute("data-theme", safeTheme);
+  try {
+    localStorage.setItem(THEME_STORAGE_KEY, safeTheme);
+  } catch (_) {}
+
+  if (themeStatusLabel) {
+    themeStatusLabel.textContent =
+      safeTheme === "dark" ? "Mode Gelap (Galaksi)" : "Mode Terang (Es Biru)";
+  }
+  if (prefThemeLight && prefThemeDark) {
+    prefThemeLight.classList.toggle("active", safeTheme === "light");
+    prefThemeDark.classList.toggle("active", safeTheme === "dark");
+  }
+
+  if (persistToServer && currentUser) {
+    setDoc(
+      doc(db, "users", currentUser.uid),
+      { theme: safeTheme, updatedAt: serverTimestamp() },
+      { merge: true }
+    ).catch(() => {});
+  }
+}
+
+// Terapkan tema tersimpan sejak awal
+try {
+  const savedTheme = localStorage.getItem(THEME_STORAGE_KEY);
+  if (savedTheme === "dark" || savedTheme === "light") {
+    applyTheme(savedTheme, false);
+  }
+} catch (_) {}
+
 function toDateKey(dateObj) {
   const y = dateObj.getFullYear();
   const m = String(dateObj.getMonth() + 1).padStart(2, "0");
@@ -84,7 +147,23 @@ function toDateKey(dateObj) {
   return `${y}-${m}-${d}`;
 }
 
+function getYesterdayKey() {
+  const d = new Date(todayDate);
+  d.setDate(d.getDate() - 1);
+  return toDateKey(d);
+}
+
+function diffDaysKey(olderKey, newerKey) {
+  if (!olderKey || !newerKey) return 0;
+  const [y1, m1, d1] = olderKey.split("-").map(Number);
+  const [y2, m2, d2] = newerKey.split("-").map(Number);
+  const t1 = Date.UTC(y1, m1 - 1, d1);
+  const t2 = Date.UTC(y2, m2 - 1, d2);
+  return Math.max(1, Math.round((t2 - t1) / (1000 * 60 * 60 * 24)) + 1);
+}
+
 const todayKey = toDateKey(todayDate);
+const yesterdayKey = getYesterdayKey();
 
 function formatDateID(dateKey) {
   const [y, m, d] = dateKey.split("-").map(Number);
@@ -98,6 +177,7 @@ function formatDateID(dateKey) {
 }
 
 todayDisplay.textContent = formatDateID(todayKey);
+dayoneTodayLabel.textContent = formatDateID(todayKey);
 
 function triggerShake(el) {
   el.classList.remove("shake");
@@ -108,10 +188,25 @@ function triggerShake(el) {
 function showToast(text) {
   successToastText.textContent = text;
   successToast.classList.remove("hidden");
-  setTimeout(() => successToast.classList.add("hidden"), 2200);
+  setTimeout(() => successToast.classList.add("hidden"), 2400);
 }
 
-// Pesan error bahasa manusia yang jelas
+function escapeHtml(str) {
+  return String(str || "").replace(/[&<>"']/g, (ch) => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  }[ch]));
+}
+
+function updateStatsSummary() {
+  if (statDiaryCount) statDiaryCount.textContent = String(Object.keys(journalsMap).length);
+  if (statDayoneCount) statDayoneCount.textContent = String(dayOneItems.length);
+  if (statArchiveCount) statArchiveCount.textContent = String(archiveItems.length);
+}
+
 function translateAuthError(errorCode) {
   switch (errorCode) {
     case "auth/invalid-email":
@@ -138,34 +233,345 @@ function translateAuthError(errorCode) {
   }
 }
 
-// Membuka tampilan utama segera setelah terdeteksi login
-function openAppForUser(user) {
-  currentUser = user;
-  authScreen.classList.add("hidden");
-  appShell.classList.remove("hidden");
-  accountName.textContent = user.displayName || "Pengguna Diary Stride";
-  accountEmail.textContent = user.email || "-";
-  accountUid.textContent = "UID: " + user.uid;
-  loadJournals();
+async function archiveBrokenStreaksIfNeeded() {
+  if (!currentUser) return;
+  for (const item of dayOneItems) {
+    const streak = Number(item.streak || 0);
+    const lastChecked = item.lastCheckedDate || "";
+    if (streak > 0 && lastChecked && lastChecked < yesterdayKey) {
+      const startKey = item.streakStartDate || lastChecked;
+      const totalDays = diffDaysKey(startKey, lastChecked);
+      const archiveRecord = {
+        type: "streak",
+        title: item.title || "Tantangan Day One",
+        icon: item.icon || "🔥",
+        streakDays: streak,
+        startDate: startKey,
+        endDate: lastChecked,
+        durationLabel: `Day 1 – Day ${totalDays}`,
+        note: item.lastNote || "",
+        archivedAt: serverTimestamp()
+      };
+
+      try {
+        const ref = await addDoc(collection(db, "users", currentUser.uid, "archives"), archiveRecord);
+        archiveItems.unshift({ id: ref.id, ...archiveRecord });
+      } catch (_) {}
+
+      item.streak = 0;
+      item.streakStartDate = "";
+      item.lastNote = "";
+      try {
+        await setDoc(doc(db, "users", currentUser.uid, "dayOneChallenges", item.id), {
+          streak: 0,
+          streakStartDate: "",
+          lastNote: "",
+          updatedAt: serverTimestamp()
+        }, { merge: true });
+      } catch (_) {}
+    }
+  }
 }
 
-// Memuat jurnal dari Firestore (tidak menghalangi masuk jika Firestore belum siap)
-async function loadJournals() {
+async function loadAllUserData() {
   if (!currentUser) return;
+
   journalsMap = {};
+  dayOneItems = [];
+  archiveItems = [];
+
+  // Sinkronkan preferensi tema dari profil Firestore jika tersedia
   try {
-    const snap = await getDocs(collection(db, "users", currentUser.uid, "journals"));
-    snap.forEach((docSnap) => {
+    const userDoc = await getDoc(doc(db, "users", currentUser.uid));
+    if (userDoc.exists()) {
+      const data = userDoc.data();
+      if (data.theme === "dark" || data.theme === "light") {
+        applyTheme(data.theme, false);
+      }
+    }
+  } catch (_) {}
+
+  try {
+    const jSnap = await getDocs(collection(db, "users", currentUser.uid, "journals"));
+    jSnap.forEach((docSnap) => {
       journalsMap[docSnap.id] = docSnap.data();
     });
-  } catch (err) {
-    // Jika Firestore belum aktif atau rules belum dipublikasikan, tetap tampilkan empty state dengan pesan jelas
-    journalFeedback.textContent = "Catatan belum tersinkron ke server. Pastikan Firestore sudah diaktifkan.";
+  } catch (_) {
+    journalFeedback.textContent = "Catatan jurnal belum tersinkron ke server. Pastikan Firestore aktif.";
   }
+
+  try {
+    const cSnap = await getDocs(collection(db, "users", currentUser.uid, "dayOneChallenges"));
+    cSnap.forEach((docSnap) => {
+      dayOneItems.push({ id: docSnap.id, ...docSnap.data() });
+    });
+    dayOneItems.sort((a, b) => (a.createdOrder || 0) - (b.createdOrder || 0));
+  } catch (_) {}
+
+  try {
+    const aSnap = await getDocs(collection(db, "users", currentUser.uid, "archives"));
+    aSnap.forEach((docSnap) => {
+      archiveItems.push({ id: docSnap.id, ...docSnap.data() });
+    });
+  } catch (_) {}
+
+  await archiveBrokenStreaksIfNeeded();
 
   journalContent.value = journalsMap[todayKey]?.content || "";
   renderCalendar();
   renderJournalList();
+  renderDayOneList();
+  renderArchiveList();
+  updateStatsSummary();
+}
+
+function renderDayOneList(animatedId = null) {
+  dayoneListContainer.innerHTML = "";
+
+  if (dayOneItems.length === 0) {
+    dayoneListContainer.innerHTML = `
+      <div class="empty-state">
+        <p class="empty-title">Belum ada tantangan Day One.</p>
+        <p class="empty-desc">Tekan tombol + di tengah untuk menambah aktivitas.</p>
+      </div>
+    `;
+    return;
+  }
+
+  dayOneItems.forEach((item) => {
+    const isCheckedToday = item.lastCheckedDate === todayKey;
+    const streakNum = Number(item.streak || 0);
+    const dayLabel = streakNum > 0 ? `Day ${streakNum}` : "Belum mulai (Day 1 saat dicentang)";
+    const popClass = item.id === animatedId ? "streak-pop" : "";
+
+    const card = document.createElement("div");
+    card.className = "dayone-card";
+    card.innerHTML = `
+      <div class="dayone-card-top">
+        <div class="dayone-meta">
+          <span class="dayone-icon" aria-hidden="true">${escapeHtml(item.icon || "🔥")}</span>
+          <div>
+            <p class="dayone-title">${escapeHtml(item.title || "")}</p>
+            <p class="dayone-target">${escapeHtml(item.target || "Centang setiap hari")}</p>
+          </div>
+        </div>
+        <button
+          type="button"
+          class="check-btn btn-press ${isCheckedToday ? "checked" : ""}"
+          data-id="${item.id}"
+        >
+          ${isCheckedToday ? "✓ Selesai Hari Ini" : "Centang Hari Ini"}
+        </button>
+      </div>
+      <div class="dayone-footer">
+        <div class="dayone-streak-pill ${popClass}">
+          <span>🔥</span>
+          <span>${dayLabel}</span>
+        </div>
+        <button type="button" class="delete-mini-btn btn-press" data-delete-id="${item.id}">
+          Hapus
+        </button>
+      </div>
+      ${
+        isCheckedToday && item.todayNote
+          ? `<p class="dayone-today-note">Catatan hari ini: ${escapeHtml(item.todayNote)}</p>`
+          : ""
+      }
+    `;
+
+    card.querySelector(".check-btn").addEventListener("click", () => handleToggleTodayCheck(item.id));
+    card.querySelector(".delete-mini-btn").addEventListener("click", () => handleDeleteDayOne(item.id));
+
+    dayoneListContainer.appendChild(card);
+  });
+}
+
+async function handleDeleteDayOne(activityId) {
+  if (!currentUser) return;
+  const item = dayOneItems.find((d) => d.id === activityId);
+  if (!item) return;
+
+  dayOneItems = dayOneItems.filter((d) => d.id !== activityId);
+  renderDayOneList();
+  updateStatsSummary();
+  showToast("Tantangan dihapus");
+
+  try {
+    await deleteDoc(doc(db, "users", currentUser.uid, "dayOneChallenges", activityId));
+  } catch (_) {}
+}
+
+async function handleToggleTodayCheck(activityId) {
+  if (!currentUser) return;
+  const item = dayOneItems.find((d) => d.id === activityId);
+  if (!item) return;
+
+  const alreadyCheckedToday = item.lastCheckedDate === todayKey;
+
+  if (alreadyCheckedToday) {
+    const prevStreak = Math.max(0, Number(item.streak || 1) - 1);
+    item.streak = prevStreak;
+    item.lastCheckedDate = item.prevCheckedDate || "";
+    item.todayNote = "";
+    if (prevStreak === 0) item.streakStartDate = "";
+
+    renderDayOneList();
+    showToast("Centang hari ini dibatalkan");
+
+    try {
+      await setDoc(doc(db, "users", currentUser.uid, "dayOneChallenges", item.id), {
+        streak: item.streak,
+        lastCheckedDate: item.lastCheckedDate,
+        streakStartDate: item.streakStartDate,
+        todayNote: "",
+        updatedAt: serverTimestamp()
+      }, { merge: true });
+    } catch (_) {}
+    return;
+  }
+
+  const isConsecutive = item.lastCheckedDate === yesterdayKey && Number(item.streak || 0) > 0;
+  const nextStreak = isConsecutive ? Number(item.streak || 0) + 1 : 1;
+  const nextStartDate = isConsecutive ? (item.streakStartDate || todayKey) : todayKey;
+
+  item.prevCheckedDate = item.lastCheckedDate || "";
+  item.streak = nextStreak;
+  item.lastCheckedDate = todayKey;
+  item.streakStartDate = nextStartDate;
+  item.todayNote = "";
+
+  renderDayOneList(item.id);
+  showToast(`Day ${nextStreak} tercapai!`);
+
+  try {
+    await setDoc(doc(db, "users", currentUser.uid, "dayOneChallenges", item.id), {
+      prevCheckedDate: item.prevCheckedDate,
+      streak: item.streak,
+      lastCheckedDate: item.lastCheckedDate,
+      streakStartDate: item.streakStartDate,
+      todayNote: "",
+      updatedAt: serverTimestamp()
+    }, { merge: true });
+  } catch (_) {}
+
+  pendingNoteActivityId = item.id;
+  dayoneNoteTitle.textContent = `${item.icon || "🔥"} ${item.title} — Day ${nextStreak}`;
+  dayoneNoteSubtitle.textContent = "Ingin menambah catatan singkat untuk hari ini? Boleh dikosongkan.";
+  dayoneNoteInput.value = "";
+  dayoneNoteModal.classList.remove("hidden");
+  dayoneNoteInput.focus();
+}
+
+function closeNoteModal() {
+  pendingNoteActivityId = null;
+  dayoneNoteModal.classList.add("hidden");
+}
+
+closeDayoneNoteBtn.addEventListener("click", closeNoteModal);
+skipDayoneNoteBtn.addEventListener("click", closeNoteModal);
+
+dayoneNoteForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  if (!currentUser || !pendingNoteActivityId) {
+    closeNoteModal();
+    return;
+  }
+
+  const noteText = dayoneNoteInput.value.trim();
+  const item = dayOneItems.find((d) => d.id === pendingNoteActivityId);
+  closeNoteModal();
+
+  if (!item || !noteText) return;
+
+  item.todayNote = noteText;
+  item.lastNote = noteText;
+  renderDayOneList(item.id);
+  showToast("Catatan hari ini disimpan!");
+
+  try {
+    await setDoc(doc(db, "users", currentUser.uid, "dayOneChallenges", item.id), {
+      todayNote: noteText,
+      lastNote: noteText,
+      updatedAt: serverTimestamp()
+    }, { merge: true });
+  } catch (_) {}
+});
+
+function setArchiveFilter(filterName) {
+  activeArchiveFilter = filterName;
+  archiveFilterAll.classList.toggle("active", filterName === "all");
+  archiveFilterDiary.classList.toggle("active", filterName === "diary");
+  archiveFilterStreak.classList.toggle("active", filterName === "streak");
+  renderArchiveList();
+}
+
+archiveFilterAll.addEventListener("click", () => setArchiveFilter("all"));
+archiveFilterDiary.addEventListener("click", () => setArchiveFilter("diary"));
+archiveFilterStreak.addEventListener("click", () => setArchiveFilter("streak"));
+
+function renderArchiveList() {
+  archiveListContainer.innerHTML = "";
+
+  const pastDiaryEntries = Object.keys(journalsMap)
+    .filter((k) => k < todayKey)
+    .sort((a, b) => b.localeCompare(a))
+    .map((dateKey) => ({
+      kind: "diary",
+      sortKey: dateKey,
+      dateKey,
+      content: journalsMap[dateKey]?.content || ""
+    }));
+
+  const endedStreaks = archiveItems.map((arc) => ({
+    kind: "streak",
+    sortKey: arc.endDate || arc.startDate || "0000-00-00",
+    ...arc
+  }));
+
+  let combined = [];
+  if (activeArchiveFilter === "all") {
+    combined = [...pastDiaryEntries, ...endedStreaks].sort((a, b) =>
+      String(b.sortKey).localeCompare(String(a.sortKey))
+    );
+  } else if (activeArchiveFilter === "diary") {
+    combined = pastDiaryEntries;
+  } else {
+    combined = endedStreaks;
+  }
+
+  if (combined.length === 0) {
+    archiveListContainer.innerHTML = `
+      <div class="empty-state">
+        <p class="empty-title">Belum ada arsip pada kategori ini.</p>
+        <p class="empty-desc">Diary hari sebelumnya dan streak yang berakhir akan muncul di sini.</p>
+      </div>
+    `;
+    return;
+  }
+
+  combined.forEach((entry) => {
+    const card = document.createElement("div");
+    card.className = "archive-card";
+    if (entry.kind === "diary") {
+      card.innerHTML = `
+        <div class="archive-card-head">
+          <p class="archive-title">📖 ${formatDateID(entry.dateKey)}</p>
+          <span class="archive-type-badge">Diary</span>
+        </div>
+        <p class="archive-note">${escapeHtml(entry.content)}</p>
+      `;
+    } else {
+      card.innerHTML = `
+        <div class="archive-card-head">
+          <p class="archive-title">${escapeHtml(entry.icon || "🔥")} ${escapeHtml(entry.title || "Streak Berakhir")}</p>
+          <span class="archive-type-badge">Streak</span>
+        </div>
+        <p class="archive-meta">Rentang: ${escapeHtml(entry.durationLabel || `${entry.startDate || "-"} s/d ${entry.endDate || "-"}`)}</p>
+        ${entry.note ? `<p class="archive-note">Catatan: ${escapeHtml(entry.note)}</p>` : ""}
+      `;
+    }
+    archiveListContainer.appendChild(card);
+  });
 }
 
 function renderCalendar() {
@@ -255,16 +661,6 @@ function renderJournalList() {
   });
 }
 
-function escapeHtml(str) {
-  return str.replace(/[&<>"']/g, (ch) => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#39;"
-  }[ch]));
-}
-
 journalForm.addEventListener("submit", async (e) => {
   e.preventDefault();
   if (!currentUser) return;
@@ -287,6 +683,7 @@ journalForm.addEventListener("submit", async (e) => {
     journalsMap[todayKey] = { date: todayKey, content: text };
     renderCalendar();
     renderJournalList();
+    updateStatsSummary();
     showToast("Diary hari ini tersimpan!");
   } catch (err) {
     journalFeedback.textContent = "Gagal menyimpan diary. Pastikan Firestore sudah aktif dan aturan keamanannya benar.";
@@ -332,7 +729,16 @@ closeReadJournalBtn.addEventListener("click", () => {
   readJournalModal.classList.add("hidden");
 });
 
-// Tangkap hasil redirect login Google (bila memakai mode redirect)
+function openAppForUser(user) {
+  currentUser = user;
+  authScreen.classList.add("hidden");
+  appShell.classList.remove("hidden");
+  accountName.textContent = user.displayName || "Pengguna Diary Stride";
+  accountEmail.textContent = user.email || "-";
+  accountUid.textContent = "UID: " + user.uid;
+  loadAllUserData();
+}
+
 getRedirectResult(auth)
   .then(async (result) => {
     if (result?.user) {
@@ -348,7 +754,6 @@ getRedirectResult(auth)
   })
   .catch(() => {});
 
-// Auth Guard: pantau status login
 onAuthStateChanged(auth, (user) => {
   if (user) {
     openAppForUser(user);
@@ -359,7 +764,6 @@ onAuthStateChanged(auth, (user) => {
   }
 });
 
-// Tab Masuk / Daftar
 tabLogin.addEventListener("click", () => {
   tabLogin.classList.add("active");
   tabRegister.classList.remove("active");
@@ -378,7 +782,6 @@ tabRegister.addEventListener("click", () => {
   registerFeedback.textContent = "";
 });
 
-// Proses Masuk Email + Kata Sandi
 loginForm.addEventListener("submit", async (e) => {
   e.preventDefault();
   const email = document.getElementById("login-email").value.trim();
@@ -406,7 +809,6 @@ loginForm.addEventListener("submit", async (e) => {
   }
 });
 
-// Proses Daftar Email + Kata Sandi
 registerForm.addEventListener("submit", async (e) => {
   e.preventDefault();
   const name = document.getElementById("register-name").value.trim();
@@ -450,7 +852,6 @@ registerForm.addEventListener("submit", async (e) => {
   }
 });
 
-// Proses Google Login (coba popup dulu, jika diblokir browser/HP otomatis pakai redirect)
 googleAuthBtn.addEventListener("click", async () => {
   loginFeedback.textContent = "";
   googleAuthBtn.disabled = true;
@@ -483,19 +884,19 @@ googleAuthBtn.addEventListener("click", async () => {
   }
 });
 
-// Keluar dari akun
 logoutBtn.addEventListener("click", async () => {
   await signOut(auth);
 });
 
-// Ganti tema
 themeToggle.addEventListener("click", () => {
   const current = document.documentElement.getAttribute("data-theme");
   const next = current === "dark" ? "light" : "dark";
-  document.documentElement.setAttribute("data-theme", next);
+  applyTheme(next, true);
 });
 
-// Navigasi Bottom Navigation Bar
+prefThemeLight.addEventListener("click", () => applyTheme("light", true));
+prefThemeDark.addEventListener("click", () => applyTheme("dark", true));
+
 navItems.forEach((btn) => {
   btn.addEventListener("click", () => {
     const targetId = btn.getAttribute("data-target");
@@ -512,23 +913,61 @@ navItems.forEach((btn) => {
   });
 });
 
-// Buka/tutup modal Tambah Aktivitas Day One
 openAddActivityBtn.addEventListener("click", () => {
   activityFeedback.textContent = "";
+  addActivityForm.reset();
   addActivityModal.classList.remove("hidden");
+  document.getElementById("activity-title").focus();
 });
 
 closeAddActivityBtn.addEventListener("click", () => {
   addActivityModal.classList.add("hidden");
 });
 
-addActivityForm.addEventListener("submit", (e) => {
+addActivityForm.addEventListener("submit", async (e) => {
   e.preventDefault();
+  if (!currentUser) return;
+
   const title = document.getElementById("activity-title").value.trim();
+  const icon = document.getElementById("activity-icon").value.trim() || "🔥";
+  const target = document.getElementById("activity-target").value.trim() || "Centang setiap hari";
+
   if (!title) {
     activityFeedback.textContent = "Judul tantangan wajib diisi.";
     triggerShake(addActivityForm);
     return;
   }
-  activityFeedback.textContent = "Form siap; penyimpanan tantangan Day One ke Firestore akan dihubungkan di tahap berikutnya.";
+
+  activityFeedback.textContent = "";
+  const newItem = {
+    title,
+    icon,
+    target,
+    streak: 0,
+    lastCheckedDate: "",
+    prevCheckedDate: "",
+    streakStartDate: "",
+    todayNote: "",
+    lastNote: "",
+    createdOrder: Date.now()
+  };
+
+  addActivityModal.classList.add("hidden");
+
+  try {
+    const docRef = await addDoc(collection(db, "users", currentUser.uid, "dayOneChallenges"), {
+      ...newItem,
+      createdAt: serverTimestamp()
+    });
+    dayOneItems.push({ id: docRef.id, ...newItem });
+  } catch (_) {
+    dayOneItems.push({ id: "local-" + Date.now(), ...newItem });
+  }
+
+  renderDayOneList();
+  updateStatsSummary();
+  showToast("Aktivitas Day One ditambahkan!");
+
+  const dayOneNavBtn = document.querySelector('.nav-item[data-target="view-daftar-day-one"]');
+  if (dayOneNavBtn) dayOneNavBtn.click();
 });

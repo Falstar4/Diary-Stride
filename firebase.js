@@ -24,5 +24,4 @@ export const auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();
 export const db = getFirestore(app);
 
-// Menjaga sesi login tetap tersimpan di browser/HP (mengabaikan error jika storage dibatasi)
 setPersistence(auth, browserLocalPersistence).catch(() => {});

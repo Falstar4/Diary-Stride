@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <!-- Layar Login dan Daftar (tampil langsung saat belum login / Auth Guard) -->
+  <!-- Layar Login dan Daftar (Auth Guard) -->
   <section id="auth-screen" class="auth-screen" aria-label="Masuk atau Daftar Akun">
     <div class="auth-card">
       <div class="auth-header">
@@ -16,7 +16,6 @@
         <p class="app-subtitle">Jurnal harian jujur &amp; tantangan streak Day One.</p>
       </div>
 
-      <!-- Tombol pilih tab Masuk atau Daftar -->
       <div class="auth-tabs" role="tablist">
         <button type="button" id="tab-login" class="auth-tab active" role="tab" aria-selected="true">
           Masuk
@@ -26,7 +25,6 @@
         </button>
       </div>
 
-      <!-- Form Masuk -->
       <form id="login-form" class="auth-form active" novalidate>
         <div class="field-group">
           <label for="login-email">Email</label>
@@ -43,7 +41,6 @@
         </button>
       </form>
 
-      <!-- Form Daftar -->
       <form id="register-form" class="auth-form" novalidate>
         <div class="field-group">
           <label for="register-name">Nama Panggilan</label>
@@ -63,7 +60,7 @@
     </div>
   </section>
 
-  <!-- Area Utama Aplikasi (muncul setelah login) -->
+  <!-- Area Utama Aplikasi -->
   <div id="app-shell" class="app-shell hidden">
     <header class="top-bar">
       <h2 id="page-title" class="page-title">Hari Ini</h2>
@@ -90,7 +87,6 @@
           </div>
         </div>
 
-        <!-- Form tulis/edit diary khusus hari ini -->
         <div class="journal-card">
           <div class="journal-card-header">
             <h4 id="journal-editor-title">Diary Hari Ini</h4>
@@ -112,7 +108,6 @@
           </form>
         </div>
 
-        <!-- Tampilan Mode Kotak-kotak (Kalender Per Bulan) -->
         <div id="journal-grid-view" class="journal-panel">
           <div class="calendar-header">
             <button type="button" id="prev-month-btn" class="icon-btn btn-press" aria-label="Bulan sebelumnya">‹</button>
@@ -129,7 +124,6 @@
           </p>
         </div>
 
-        <!-- Tampilan Mode Daftar (Entri Bulan Ini) -->
         <div id="journal-list-view" class="journal-panel hidden">
           <div id="journal-list-container" class="journal-list"></div>
         </div>
@@ -137,17 +131,43 @@
 
       <!-- Bagian 2: Daftar Day One -->
       <section id="view-daftar-day-one" class="view-section" aria-label="Daftar Day One">
-        <div class="empty-state">
-          <p class="empty-title">Belum ada tantangan Day One.</p>
-          <p class="empty-desc">Tekan tombol + di tengah untuk menambah aktivitas.</p>
+        <div class="section-top-note">
+          <p class="today-label">Tantangan Aktif</p>
+          <p id="dayone-today-label" class="dayone-date-sub">-</p>
+        </div>
+        <div id="dayone-list-container" class="dayone-list">
+          <div class="empty-state">
+            <p class="empty-title">Belum ada tantangan Day One.</p>
+            <p class="empty-desc">Tekan tombol + di tengah untuk menambah aktivitas.</p>
+          </div>
         </div>
       </section>
 
       <!-- Bagian 4: Arsip -->
       <section id="view-arsip" class="view-section" aria-label="Arsip">
-        <div class="empty-state">
-          <p class="empty-title">Belum ada arsip diary atau streak.</p>
-          <p class="empty-desc">Riwayat streak yang berakhir akan tersimpan di sini.</p>
+        <div class="archive-toolbar">
+          <div>
+            <p class="today-label">Riwayat Tersimpan</p>
+            <p class="dayone-date-sub">Diary &amp; Streak</p>
+          </div>
+          <div class="mode-switch" role="tablist" aria-label="Filter arsip">
+            <button type="button" id="archive-filter-all" class="mode-btn active btn-press" role="tab" aria-selected="true">
+              Semua
+            </button>
+            <button type="button" id="archive-filter-diary" class="mode-btn btn-press" role="tab" aria-selected="false">
+              Diary
+            </button>
+            <button type="button" id="archive-filter-streak" class="mode-btn btn-press" role="tab" aria-selected="false">
+              Streak
+            </button>
+          </div>
+        </div>
+
+        <div id="archive-list-container" class="archive-list">
+          <div class="empty-state">
+            <p class="empty-title">Belum ada arsip diary atau streak.</p>
+            <p class="empty-desc">Riwayat diary hari sebelumnya dan streak yang berakhir akan tersimpan di sini.</p>
+          </div>
         </div>
       </section>
 
@@ -158,6 +178,35 @@
           <h3 id="account-name" class="account-name">-</h3>
           <p id="account-email" class="account-email">-</p>
           <p id="account-uid" class="account-uid">UID: -</p>
+        </div>
+
+        <div class="stats-grid" aria-label="Ringkasan Aktivitas">
+          <div class="stat-card">
+            <p id="stat-diary-count" class="stat-value">0</p>
+            <p class="stat-label">Total Diary</p>
+          </div>
+          <div class="stat-card">
+            <p id="stat-dayone-count" class="stat-value">0</p>
+            <p class="stat-label">Tantangan Aktif</p>
+          </div>
+          <div class="stat-card">
+            <p id="stat-archive-count" class="stat-value">0</p>
+            <p class="stat-label">Arsip Streak</p>
+          </div>
+        </div>
+
+        <div class="account-card">
+          <p class="account-label">Preferensi Tampilan</p>
+          <div class="preference-row">
+            <div>
+              <p class="pref-title">Tema Aplikasi</p>
+              <p id="theme-status-label" class="pref-desc">Mode Terang (Es Biru)</p>
+            </div>
+            <div class="mode-switch" role="group" aria-label="Pilih tema">
+              <button type="button" id="pref-theme-light" class="mode-btn active btn-press">Terang</button>
+              <button type="button" id="pref-theme-dark" class="mode-btn btn-press">Gelap</button>
+            </div>
+          </div>
           <button type="button" id="logout-btn" class="btn-secondary btn-press">Keluar dari Akun</button>
         </div>
       </section>
@@ -175,7 +224,6 @@
         <span class="nav-label">Daftar Day One</span>
       </button>
 
-      <!-- Tombol tengah (+) membuka form Tambah Aktivitas Day One -->
       <button type="button" id="open-add-activity-btn" class="nav-center-btn btn-press" aria-label="Tambah Aktivitas Day One">
         <span class="plus-icon" aria-hidden="true">+</span>
       </button>
@@ -192,7 +240,7 @@
     </nav>
   </div>
 
-  <!-- Modal / Form Tambah Aktivitas Day One (dipicu tombol tengah +) -->
+  <!-- Modal / Form Tambah Aktivitas Day One -->
   <div id="add-activity-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-activity-title">
     <div class="modal-card">
       <div class="modal-header">
@@ -213,7 +261,33 @@
           <input id="activity-target" type="text" placeholder="Contoh: Centang setiap hari" />
         </div>
         <p id="activity-feedback" class="feedback-msg" role="alert" aria-live="polite"></p>
-        <button type="submit" class="btn-primary btn-press">Simpan Aktivitas</button>
+        <button type="submit" id="save-activity-btn" class="btn-primary btn-press">Simpan Aktivitas</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Pop-up Catatan Opsional Setelah Centang Tantangan Day One -->
+  <div id="dayone-note-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="dayone-note-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="dayone-note-title">Catatan Hari Ini (Opsional)</h3>
+        <button type="button" id="close-dayone-note-btn" class="icon-btn btn-press" aria-label="Tutup">✕</button>
+      </div>
+      <p id="dayone-note-subtitle" class="note-subtitle"></p>
+      <form id="dayone-note-form" novalidate>
+        <div class="field-group">
+          <label for="dayone-note-input">Catatan singkat tantangan</label>
+          <textarea
+            id="dayone-note-input"
+            class="journal-textarea"
+            rows="3"
+            placeholder="Tulis catatan singkat (opsional) atau langsung lewati..."
+          ></textarea>
+        </div>
+        <div class="modal-actions-row">
+          <button type="button" id="skip-dayone-note-btn" class="btn-secondary btn-press">Lewati</button>
+          <button type="submit" id="save-dayone-note-btn" class="btn-primary btn-press">Simpan Catatan</button>
+        </div>
       </form>
     </div>
   </div>
@@ -230,13 +304,12 @@
     </div>
   </div>
 
-  <!-- Toast Perayaan Simpan Diary -->
+  <!-- Toast Perayaan Simpan / Streak -->
   <div id="success-toast" class="success-toast hidden" role="status" aria-live="polite">
     <span class="check-icon" aria-hidden="true">✓</span>
     <span id="success-toast-text">Tersimpan!</span>
   </div>
 
-  <!-- Memuat script sebagai ES Module agar bisa mengimpor firebase.js -->
   <script type="module" src="script.js"></script>
 </body>
 </html>
