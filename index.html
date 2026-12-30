@@ -7,12 +7,31 @@
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
+  <!-- Skeleton Screen saat memuat data -->
+  <div id="app-skeleton-screen" class="skeleton-screen hidden" aria-hidden="true">
+    <div class="skeleton-card">
+      <div class="skeleton-top">
+        <div class="skeleton-line skel-title"></div>
+        <div class="skeleton-pill"></div>
+      </div>
+      <div class="skeleton-line skel-sub"></div>
+      <div class="skeleton-box"></div>
+      <div class="skeleton-grid">
+        <div class="skeleton-cell"></div>
+        <div class="skeleton-cell"></div>
+        <div class="skeleton-cell"></div>
+      </div>
+    </div>
+  </div>
+
   <!-- Layar Login dan Daftar (Auth Guard) -->
   <section id="auth-screen" class="auth-screen" aria-label="Masuk atau Daftar Akun">
     <div class="auth-card">
       <div class="auth-header">
-        <span class="brand-badge" aria-hidden="true">DS</span>
-        <h1 class="app-title">Diary Stride</h1>
+        <div class="brand-inline-row" data-shared-origin="brand">
+          <img src="logo.jpg" alt="Logo Diary Stride" class="brand-logo-img" />
+          <h1 class="app-title">Diary Stride</h1>
+        </div>
         <p class="app-subtitle">Jurnal harian jujur &amp; tantangan streak Day One.</p>
       </div>
 

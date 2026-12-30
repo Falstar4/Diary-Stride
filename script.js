@@ -811,6 +811,53 @@ function showToast(text) {
   setTimeout(() => successToast.classList.add("hidden"), 2400);
 }
 
+const appSkeletonScreen = document.getElementById("app-skeleton-screen");
+
+function showSkeletonScreen() {
+  appSkeletonScreen?.classList.remove("hidden");
+}
+
+function hideSkeletonScreen() {
+  appSkeletonScreen?.classList.add("hidden");
+}
+
+function runSharedElementAppLaunch() {
+  const originEl = document.querySelector('[data-shared-origin="brand"]');
+  const targetEl = pageTitle;
+
+  if (appShell) {
+    appShell.classList.remove("app-launch-enter");
+    void appShell.offsetWidth;
+    appShell.classList.add("app-launch-enter");
+    setTimeout(() => appShell.classList.remove("app-launch-enter"), 400);
+  }
+
+  if (!originEl || !targetEl) return;
+  const startRect = originEl.getBoundingClientRect();
+  const endRect = targetEl.getBoundingClientRect();
+  if (!startRect.width || !endRect.width) return;
+
+  const flyer = document.createElement("div");
+  flyer.className = "shared-element-flyer";
+  flyer.innerHTML = `<img src="logo.jpg" alt="" /><span>Diary Stride</span>`;
+  flyer.style.left = `${startRect.left}px`;
+  flyer.style.top = `${startRect.top}px`;
+  flyer.style.transform = "translate(0px, 0px) scale(1)";
+  flyer.style.opacity = "0.95";
+  document.body.appendChild(flyer);
+
+  requestAnimationFrame(() => {
+    const dx = endRect.left - startRect.left;
+    const dy = endRect.top - startRect.top;
+    flyer.style.transform = `translate(${dx}px, ${dy}px) scale(0.86)`;
+    flyer.style.opacity = "0";
+  });
+
+  setTimeout(() => {
+    flyer.remove();
+  }, 400);
+}
+
 function escapeHtml(str) {
   return String(str || "").replace(/[&<>"']/g, (ch) => ({
     "&": "&amp;",
@@ -1031,6 +1078,7 @@ async function archiveBrokenStreaksIfNeeded() {
 
 async function loadAllUserData() {
   if (!currentUser) return;
+  showSkeletonScreen();
 
   journalsMap = {};
   dayOneItems = [];
@@ -1087,6 +1135,7 @@ async function loadAllUserData() {
   updateStatsSummary();
   updateReminderUI();
   checkScheduledReminderNotification();
+  hideSkeletonScreen();
 }
 
 function renderDayOneList(animatedId = null) {
@@ -1521,6 +1570,7 @@ function openAppForUser(user) {
   isAccountUidVisible = false;
   authScreen.classList.add("hidden");
   appShell.classList.remove("hidden");
+  runSharedElementAppLaunch();
   accountName.textContent = user.displayName || "Pengguna Diary Stride";
   editNameForm.classList.add("hidden");
   setPasswordForm?.classList.add("hidden");
