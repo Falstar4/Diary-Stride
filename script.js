@@ -28,6 +28,10 @@ const tabLogin = document.getElementById("tab-login");
 const tabRegister = document.getElementById("tab-register");
 const loginForm = document.getElementById("login-form");
 const registerForm = document.getElementById("register-form");
+const loginPasswordInput = document.getElementById("login-password");
+const registerPasswordInput = document.getElementById("register-password");
+const toggleLoginPasswordBtn = document.getElementById("toggle-login-password");
+const toggleRegisterPasswordBtn = document.getElementById("toggle-register-password");
 const loginSubmitBtn = document.getElementById("login-submit-btn");
 const registerSubmitBtn = document.getElementById("register-submit-btn");
 const googleAuthBtn = document.getElementById("google-auth-btn");
@@ -38,6 +42,8 @@ const registerFeedback = document.getElementById("register-feedback");
 const accountName = document.getElementById("account-name");
 const accountEmail = document.getElementById("account-email");
 const accountUid = document.getElementById("account-uid");
+const toggleAccountEmailBtn = document.getElementById("toggle-account-email");
+const toggleAccountUidBtn = document.getElementById("toggle-account-uid");
 const logoutBtn = document.getElementById("logout-btn");
 const statDiaryCount = document.getElementById("stat-diary-count");
 const statDayoneCount = document.getElementById("stat-dayone-count");
@@ -95,6 +101,20 @@ const dayoneNoteInput = document.getElementById("dayone-note-input");
 const skipDayoneNoteBtn = document.getElementById("skip-dayone-note-btn");
 
 const THEME_STORAGE_KEY = "diary-stride-theme";
+const EYE_OPEN_SVG = `
+  <svg class="eye-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+    <circle cx="12" cy="12" r="3"></circle>
+  </svg>
+`;
+const EYE_CLOSED_SVG = `
+  <svg class="eye-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a21.77 21.77 0 0 1 5.06-5.94"></path>
+    <path d="M9.9 4.24A10.94 10.94 0 0 1 12 4c7 0 11 8 11 8a21.8 21.8 0 0 1-3.17 4.46"></path>
+    <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"></path>
+    <line x1="1" y1="1" x2="23" y2="23"></line>
+  </svg>
+`;
 
 let currentUser = null;
 let journalsMap = {};
@@ -103,9 +123,72 @@ let archiveItems = [];
 let pendingNoteActivityId = null;
 let activeArchiveFilter = "all";
 
+// Secara default email dan UID disembunyikan hingga tombol mata ditekan
+let isAccountEmailVisible = false;
+let isAccountUidVisible = false;
+
 const todayDate = new Date();
 let viewYear = todayDate.getFullYear();
 let viewMonth = todayDate.getMonth();
+
+function setEyeButtonState(btn, visible) {
+  if (!btn) return;
+  btn.setAttribute("aria-pressed", visible ? "true" : "false");
+  btn.innerHTML = visible ? EYE_CLOSED_SVG : EYE_OPEN_SVG;
+}
+
+function bindPasswordToggle(inputEl, btnEl) {
+  if (!inputEl || !btnEl) return;
+  btnEl.addEventListener("click", () => {
+    const showText = inputEl.type === "password";
+    inputEl.type = showText ? "text" : "password";
+    setEyeButtonState(btnEl, showText);
+  });
+}
+
+bindPasswordToggle(loginPasswordInput, toggleLoginPasswordBtn);
+bindPasswordToggle(registerPasswordInput, toggleRegisterPasswordBtn);
+
+function maskEmail(email) {
+  if (!email || email === "-") return "-";
+  const parts = String(email).split("@");
+  if (parts.length !== 2) return "••••••••••";
+  const local = parts[0];
+  const domain = parts[1];
+  const prefix = local.slice(0, Math.min(2, local.length));
+  return `${prefix}${"•".repeat(Math.max(4, local.length - prefix.length))}@${domain}`;
+}
+
+function maskUid(uid) {
+  if (!uid || uid === "-") return "UID: ••••••••";
+  const str = String(uid);
+  if (str.length <= 6) return `UID: ${"•".repeat(str.length)}`;
+  return `UID: ${str.slice(0, 3)}${"•".repeat(8)}${str.slice(-3)}`;
+}
+
+function renderAccountSecrets() {
+  const realEmail = currentUser?.email || "-";
+  const realUid = currentUser?.uid || "-";
+
+  if (accountEmail) {
+    accountEmail.textContent = isAccountEmailVisible ? realEmail : maskEmail(realEmail);
+  }
+  if (accountUid) {
+    accountUid.textContent = isAccountUidVisible ? `UID: ${realUid}` : maskUid(realUid);
+  }
+  setEyeButtonState(toggleAccountEmailBtn, isAccountEmailVisible);
+  setEyeButtonState(toggleAccountUidBtn, isAccountUidVisible);
+}
+
+toggleAccountEmailBtn?.addEventListener("click", () => {
+  isAccountEmailVisible = !isAccountEmailVisible;
+  renderAccountSecrets();
+});
+
+toggleAccountUidBtn?.addEventListener("click", () => {
+  isAccountUidVisible = !isAccountUidVisible;
+  renderAccountSecrets();
+});
 
 function applyTheme(theme, persistToServer = false) {
   const safeTheme = theme === "dark" ? "dark" : "light";
@@ -132,7 +215,6 @@ function applyTheme(theme, persistToServer = false) {
   }
 }
 
-// Terapkan tema tersimpan sejak awal
 try {
   const savedTheme = localStorage.getItem(THEME_STORAGE_KEY);
   if (savedTheme === "dark" || savedTheme === "light") {
@@ -280,7 +362,6 @@ async function loadAllUserData() {
   dayOneItems = [];
   archiveItems = [];
 
-  // Sinkronkan preferensi tema dari profil Firestore jika tersedia
   try {
     const userDoc = await getDoc(doc(db, "users", currentUser.uid));
     if (userDoc.exists()) {
@@ -731,11 +812,12 @@ closeReadJournalBtn.addEventListener("click", () => {
 
 function openAppForUser(user) {
   currentUser = user;
+  isAccountEmailVisible = false;
+  isAccountUidVisible = false;
   authScreen.classList.add("hidden");
   appShell.classList.remove("hidden");
   accountName.textContent = user.displayName || "Pengguna Diary Stride";
-  accountEmail.textContent = user.email || "-";
-  accountUid.textContent = "UID: " + user.uid;
+  renderAccountSecrets();
   loadAllUserData();
 }
 
@@ -759,6 +841,8 @@ onAuthStateChanged(auth, (user) => {
     openAppForUser(user);
   } else {
     currentUser = null;
+    isAccountEmailVisible = false;
+    isAccountUidVisible = false;
     appShell.classList.add("hidden");
     authScreen.classList.remove("hidden");
   }
@@ -785,7 +869,7 @@ tabRegister.addEventListener("click", () => {
 loginForm.addEventListener("submit", async (e) => {
   e.preventDefault();
   const email = document.getElementById("login-email").value.trim();
-  const password = document.getElementById("login-password").value;
+  const password = loginPasswordInput.value;
 
   if (!email || !password) {
     loginFeedback.textContent = "Silakan isi email dan kata sandi terlebih dahulu.";
@@ -813,7 +897,7 @@ registerForm.addEventListener("submit", async (e) => {
   e.preventDefault();
   const name = document.getElementById("register-name").value.trim();
   const email = document.getElementById("register-email").value.trim();
-  const password = document.getElementById("register-password").value;
+  const password = registerPasswordInput.value;
 
   if (!name || !email || !password) {
     registerFeedback.textContent = "Lengkapi nama, email, dan kata sandi untuk mendaftar.";
