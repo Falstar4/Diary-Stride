@@ -37,6 +37,14 @@ service cloud.firestore {
       allow create: if isOwner(userId) && hasValidSecurityState();
       allow update: if isOwner(userId) && hasValidSecurityState();
 
+      match /dayOneChallenges/{challengeId} {
+        allow read, create, update, delete: if isOwner(userId);
+
+        match /istirahat/{tanggal} {
+          allow read, create, update, delete: if isOwner(userId);
+        }
+      }
+
       match /{document=**} {
         allow read, create, update, delete: if isOwner(userId);
       }
