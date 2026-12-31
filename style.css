@@ -1824,3 +1824,43 @@ body::after { content: ""; position: fixed; inset: 0; z-index: 999; pointer-even
   background: rgba(124, 58, 237, 0.16);
   color: #5b21b6;
 }
+
+
+/* === Perbaikan Tampilan Kotak Pesan Login (Bukan Teks Merah Polos) === */
+#login-feedback.auth-msg-card,
+.auth-msg-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 12px 0;
+  padding: 12px 14px;
+  border-radius: 14px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  line-height: 1.45;
+  animation: pesan-masuk 220ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+#login-feedback.auth-msg-error,
+.auth-msg-error {
+  background: linear-gradient(135deg, rgba(255, 228, 230, 0.96), rgba(254, 205, 211, 0.92));
+  border: 1px solid rgba(225, 29, 72, 0.35);
+  color: #881337;
+  box-shadow: 0 8px 22px rgba(190, 18, 60, 0.16);
+}
+
+#login-feedback.auth-msg-sukses,
+.auth-msg-sukses {
+  background: linear-gradient(135deg, rgba(209, 250, 229, 0.96), rgba(167, 243, 208, 0.92));
+  border: 1px solid rgba(5, 150, 105, 0.35);
+  color: #064e3b;
+  box-shadow: 0 8px 22px rgba(5, 150, 105, 0.16);
+}
+
+#login-feedback.auth-msg-info,
+.auth-msg-info {
+  background: linear-gradient(135deg, rgba(237, 233, 254, 0.96), rgba(224, 231, 255, 0.92));
+  border: 1px solid rgba(109, 40, 217, 0.35);
+  color: #3b0764;
+  box-shadow: 0 8px 22px rgba(91, 33, 182, 0.16);
+}

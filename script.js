@@ -1743,7 +1743,7 @@ loginForm.addEventListener("submit", async (e) => {
   e.preventDefault();
   if (syncLoginLockUI()) {
     const left = getRemainingLockSeconds();
-    loginFeedback.textContent = `Terlalu banyak percobaan. Coba lagi dalam ${left} detik.`;
+    tampilPesan("error", `Terlalu banyak percobaan. Coba lagi dalam ${left} detik.`, "login-feedback");
     triggerShake(loginForm);
     return;
   }
@@ -1751,15 +1751,22 @@ loginForm.addEventListener("submit", async (e) => {
   const email = document.getElementById("login-email").value.trim();
   const password = loginPasswordInput.value;
 
-  if (isLikelyAutomatedBotSubmission()) {
-    loginFeedback.className = "feedback-msg";
-    loginFeedback.textContent = recordFailedLoginAttempt(true);
+  if (!email) {
+    tampilPesan("error", "Waduh Kamu Belum Mengisi Email nya 😨, tolong du isi dulu.", "login-feedback");
     triggerShake(loginForm);
+    document.getElementById("login-email")?.focus();
     return;
   }
 
-  if (!email || !password) {
-    loginFeedback.textContent = recordFailedLoginAttempt(false);
+  if (!password) {
+    tampilPesan("error", "Kata sandi belum diisi. Silakan masukkan kata sandi kamu dulu.", "login-feedback");
+    triggerShake(loginForm);
+    loginPasswordInput?.focus();
+    return;
+  }
+
+  if (isLikelyAutomatedBotSubmission()) {
+    tampilPesan("error", recordFailedLoginAttempt(true), "login-feedback");
     triggerShake(loginForm);
     return;
   }
@@ -1787,16 +1794,14 @@ loginForm.addEventListener("submit", async (e) => {
       const hasGoogle = Array.isArray(methods) && methods.includes("google.com");
 
       if (hasGoogle && !hasPassword) {
-        loginFeedback.textContent =
-          "Akun ini terdaftar lewat Google. Klik 'Lanjutkan dengan Google' sekarang agar kata sandi yang kamu ketik langsung terhubung ke akun ini.";
+        tampilPesan("info", "Akun ini terdaftar lewat Google. Klik 'Lanjutkan dengan Google' sekarang agar kata sandi yang kamu ketik langsung terhubung ke akun ini.", "login-feedback");
       } else {
         const baseMsg = translateAuthError(err?.code, "login");
-        loginFeedback.textContent =
-          `${baseMsg} Jika akun ini sebelumnya login lewat Google, klik 'Lanjutkan dengan Google' agar kata sandi yang kamu ketik langsung terhubung.`;
+        tampilPesan("error", `${baseMsg} Jika akun ini sebelumnya login lewat Google, klik 'Lanjutkan dengan Google' agar kata sandi yang kamu ketik langsung terhubung.`, "login-feedback");
       }
       triggerShake(loginForm);
     } else {
-      loginFeedback.textContent = translateAuthError(err?.code, "login");
+      tampilPesan("error", translateAuthError(err?.code, "login"), "login-feedback");
       triggerShake(loginForm);
     }
   } finally {
@@ -1902,6 +1907,14 @@ googleAuthBtn.addEventListener("click", async () => {
 
 logoutBtn.addEventListener("click", async () => {
   await signOut(auth);
+  const loginEmailEl = document.getElementById("login-email");
+  if (loginEmailEl) loginEmailEl.value = "";
+  if (loginPasswordInput) loginPasswordInput.value = "";
+  if (typeof tampilPesan === "function") tampilPesan("", "", "login-feedback");
+  if (loginFeedback) {
+    loginFeedback.textContent = "";
+    loginFeedback.className = "feedback-msg";
+  }
 });
 
 themeToggle.addEventListener("click", () => {
