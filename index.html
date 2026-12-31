@@ -22,6 +22,22 @@
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
+  <div id="ambient-scene-layer" class="ambient-scene-layer" aria-hidden="true">
+    <div class="scene-light-elements">
+      <span class="scene-sun">☀️</span>
+      <span class="scene-cloud scene-cloud-1">☁️</span>
+      <span class="scene-cloud scene-cloud-2">☁️</span>
+      <span class="scene-trees">🌲🌳🌴</span>
+    </div>
+    <div class="scene-dark-elements">
+      <span class="scene-moon">🌙</span>
+      <span class="scene-star s1">✦</span>
+      <span class="scene-star s2">✧</span>
+      <span class="scene-star s3">✦</span>
+      <span class="scene-star s4">✧</span>
+    </div>
+  </div>
+
   <!-- Loading Pembuka: Progress Ring -->
   <div id="app-skeleton-screen" class="progress-ring-screen" role="status" aria-live="polite" aria-label="Memuat Diary Stride">
     <div class="progress-ring-card">
@@ -42,6 +58,10 @@
   <!-- Layar Login dan Daftar (Auth Guard) -->
   <section id="auth-screen" class="auth-screen" aria-label="Masuk atau Daftar Akun">
     <div class="auth-card">
+      <button type="button" id="login-backup-btn" class="login-top-backup-btn" title="Backup data (.json)">
+        Backup .json
+      </button>
+
       <div class="auth-header">
         <span class="connection-badge is-live" aria-live="polite">Terhubung: live</span>
         <div id="login-buddy" class="login-buddy" aria-hidden="true">🙂</div>
@@ -486,13 +506,33 @@
             </div>
           </div>
 
+                    <div id="ui-scale-selector" class="preference-row">
+            <div>
+              <p class="account-label">Ukuran Tampilan UI</p>
+              <p class="account-subtext">Atur ukuran elemen konten (navigasi bawah tetap).</p>
+            </div>
+            <div class="ui-scale-btn-group" role="group" aria-label="Ukuran UI">
+              <button type="button" class="ui-scale-btn" data-ui-scale="kecil">Kecil</button>
+              <button type="button" class="ui-scale-btn" data-ui-scale="sedang">Sedang</button>
+              <button type="button" class="ui-scale-btn active" data-ui-scale="normal">Normal</button>
+              <button type="button" class="ui-scale-btn" data-ui-scale="besar">Besar</button>
+              <button type="button" class="ui-scale-btn" data-ui-scale="extra-besar">Extra besar</button>
+            </div>
+          </div>
+
           <button type="button" id="logout-btn" class="btn-secondary btn-press">Keluar dari Akun</button>
         </div>
       </section>
     </main>
 
     <!-- Bottom Navigation Bar (5 tombol, tombol + di tengah) -->
-    <nav class="bottom-nav" aria-label="Navigasi Utama">
+      <div id="sleeping-cat-above-nav" class="sleeping-cat-wrap" aria-hidden="true">
+    <div class="sleeping-cat-body">
+      <span class="cat-zzz">zᶻᶻ</span>
+      <span class="cat-glyph">🐱</span>
+    </div>
+  </div>
+<nav class="bottom-nav" aria-label="Navigasi Utama">
       <button type="button" class="nav-item active btn-press" data-target="view-hari-ini" data-title="Hari Ini">
         <span class="nav-icon" aria-hidden="true">📖</span>
         <span class="nav-label">Hari Ini</span>
@@ -538,20 +578,6 @@
         <div class="field-group">
           <label for="activity-target">Target</label>
           <input id="activity-target" type="text" placeholder="Contoh: Centang setiap hari" />
-        </div>
-        <div class="field-group">
-          <label for="activity-mode">Mode Tantangan</label>
-          <select id="activity-mode">
-            <option value="umum">Umum (istirahat bebas diatur)</option>
-            <option value="olahraga">Olahraga (istirahat 1–3 hari/minggu)</option>
-            <option value="belajar">Belajar (istirahat 1 hari/minggu)</option>
-            <option value="tanpa_istirahat">Tanpa Istirahat (mode ketat)</option>
-          </select>
-        </div>
-        <div class="field-group">
-          <label for="activity-rest-per-week">Jatah Istirahat per Minggu (0–6 hari)</label>
-          <input id="activity-rest-per-week" type="number" min="0" max="6" value="1" />
-          <p class="field-hint">Mode hanya mengisi angka awal, kamu tetap bisa ubah manual (0–6 hari).</p>
         </div>
         <p id="activity-feedback" class="feedback-msg" role="alert" aria-live="polite"></p>
         <button type="submit" id="save-activity-btn" class="btn-primary btn-press">Simpan Aktivitas</button>

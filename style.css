@@ -1952,3 +1952,191 @@ body::after { content: ""; position: fixed; inset: 0; z-index: 999; pointer-even
   color: var(--text-main, #0f172a);
   font: inherit;
 }
+
+
+/* === UPDATE TAMPILAN & FITUR (PERKECIL SEDIKIT, TEMA LIGHT/DARK/OTOMATIS, TOMBOL JADUL & PEGAS, UI SCALE) === */
+html {
+  font-size: calc(15px * var(--ui-scale-factor, 1));
+}
+
+:root {
+  --ui-scale-factor: 1;
+  --sun-grad: linear-gradient(135deg, #F59E0B 0%, #EF4444 100%);
+  --night-grad: linear-gradient(135deg, #111827 0%, #4F46E5 100%);
+  --sea-grad: linear-gradient(180deg, #bae6fd 0%, #38bdf8 48%, #0284c7 100%);
+}
+
+/* Lapisan latar Light (Laut biru, awan, matahari, pepohonan) & Dark (Malam elegan, bintang & bulan) */
+.ambient-scene-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+}
+
+.scene-light-elements,
+.scene-dark-elements {
+  display: none;
+  width: 100%;
+  height: 100%;
+  position: relative;
+}
+
+:root[data-theme="light"] .ambient-scene-layer {
+  background: var(--sea-grad);
+}
+:root[data-theme="light"] .scene-light-elements {
+  display: block;
+}
+:root[data-theme="light"] .scene-sun {
+  position: absolute;
+  top: 24px;
+  left: 24px;
+  font-size: 1.8rem;
+  opacity: 0.9;
+}
+:root[data-theme="light"] .scene-cloud {
+  position: absolute;
+  font-size: 1.5rem;
+  opacity: 0.85;
+}
+:root[data-theme="light"] .scene-cloud-1 { top: 48px; right: 18%; }
+:root[data-theme="light"] .scene-cloud-2 { top: 84px; left: 32%; font-size: 1.25rem; }
+:root[data-theme="light"] .scene-trees {
+  position: absolute;
+  bottom: 78px;
+  left: 12px;
+  right: 12px;
+  display: flex;
+  justify-content: space-between;
+  font-size: 1.25rem;
+  opacity: 0.85;
+}
+
+:root[data-theme="dark"] .ambient-scene-layer {
+  background: var(--night-grad);
+}
+:root[data-theme="dark"] .scene-dark-elements {
+  display: block;
+}
+:root[data-theme="dark"] .scene-moon {
+  position: absolute;
+  top: 24px;
+  right: 22px;
+  font-size: 1.65rem;
+  opacity: 0.92;
+}
+:root[data-theme="dark"] .scene-star {
+  position: absolute;
+  color: #fde68a;
+  font-size: 0.9rem;
+  opacity: 0.85;
+}
+:root[data-theme="dark"] .s1 { top: 34px; left: 16%; }
+:root[data-theme="dark"] .s2 { top: 76px; left: 42%; font-size: 0.75rem; }
+:root[data-theme="dark"] .s3 { top: 52px; right: 34%; }
+:root[data-theme="dark"] .s4 { top: 110px; left: 68%; font-size: 0.7rem; }
+
+/* Kucing tidur di atas tombol navigasi saat mode Dark */
+.sleeping-cat-wrap {
+  display: none;
+  position: fixed;
+  bottom: 66px;
+  left: 34%;
+  transform: translateX(-50%);
+  z-index: 25;
+  pointer-events: none;
+}
+
+:root[data-theme="dark"] .sleeping-cat-wrap {
+  display: block;
+}
+
+.sleeping-cat-body {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(17, 24, 39, 0.72);
+  border: 1px solid rgba(199, 210, 254, 0.35);
+}
+
+.cat-glyph {
+  font-size: 1.2rem;
+  line-height: 1;
+}
+
+.cat-zzz {
+  font-size: 0.68rem;
+  color: #e0e7ff;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+
+/* Tombol tengah warna gradasi matahari */
+.fab-btn,
+#center-add-btn,
+.center-action-btn,
+[data-center-btn="true"] {
+  background: var(--sun-grad) !important;
+  color: #ffffff !important;
+}
+
+/* Border tipis + efek pegas + rasa klik tombol jadul pada tiap tombol */
+button {
+  border: 1px solid rgba(148, 163, 184, 0.45);
+  box-shadow: 0 2px 0 rgba(15, 23, 42, 0.16);
+  transition: transform 170ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 140ms ease;
+}
+
+button:active:not(:disabled) {
+  transform: scale(0.94) translateY(2px);
+  box-shadow: 0 0 0 rgba(15, 23, 42, 0.12);
+}
+
+/* Tombol Backup (.json) pojok kanan atas halaman login */
+.login-top-backup-btn {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 15;
+  padding: 6px 11px;
+  border-radius: 10px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  background: rgba(255, 255, 255, 0.88);
+  color: #3b0764;
+  cursor: pointer;
+}
+
+/* Grup tombol pilihan ukuran UI */
+.ui-scale-btn-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.ui-scale-btn {
+  padding: 6px 10px;
+  border-radius: 10px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ui-scale-btn.active {
+  background: #7c3aed;
+  color: #ffffff;
+  border-color: #6d28d9;
+}
+
+/* Tombol navigasi bawah tidak ikut terpengaruh perubahan skala ukuran UI */
+nav,
+.bottom-nav,
+.nav-bar,
+.sleeping-cat-wrap {
+  font-size: 15px !important;
+}

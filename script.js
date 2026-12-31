@@ -2739,3 +2739,110 @@ if (typeof renderDayOneList === "function") {
     });
   };
 }
+
+
+// =========================================================================
+// UPDATE TEMA (🌞 / 🌛 / 🌗), BACKUP .JSON LOGIN, & UKURAN UI
+// =========================================================================
+
+// 1. Label ikon tombol tema pojok kanan: Light 🌞, Dark 🌛, Otomatis 🌗
+function getThemeIconLabel(mode) {
+  if (mode === "light") return "🌞";
+  if (mode === "dark") return "🌛";
+  return "🌗";
+}
+
+function syncThemeToggleIcon() {
+  const savedMode = localStorage.getItem(typeof THEME_STORAGE_KEY !== "undefined" ? THEME_STORAGE_KEY : "diary_stride_theme_mode") || "system";
+  const toggleEl = document.getElementById("theme-toggle") || document.querySelector("[data-theme-toggle]");
+  if (toggleEl) {
+    toggleEl.textContent = getThemeIconLabel(savedMode);
+  }
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  syncThemeToggleIcon();
+});
+
+const _themeToggleBtn = document.getElementById("theme-toggle");
+_themeToggleBtn?.addEventListener("click", () => {
+  const storageKey = typeof THEME_STORAGE_KEY !== "undefined" ? THEME_STORAGE_KEY : "diary_stride_theme_mode";
+  const current = localStorage.getItem(storageKey) || "system";
+  const next = current === "system" ? "light" : current === "light" ? "dark" : "system";
+  localStorage.setItem(storageKey, next);
+  if (typeof applyThemeMode === "function") {
+    applyThemeMode(next, true);
+  }
+  syncThemeToggleIcon();
+});
+
+// 2. Fitur Backup Data (.json) di halaman login: HANYA isi jurnal & isi day one
+function ambilDataBackupJurnalDanDayOne() {
+  const jurnalData = (typeof journalsMap === "object" && journalsMap !== null)
+    ? journalsMap
+    : ((typeof demoState === "object" && demoState?.journals) ? demoState.journals : {});
+
+  const dayOneData = Array.isArray(typeof dayOneItems !== "undefined" ? dayOneItems : null)
+    ? dayOneItems
+    : ((typeof demoState === "object" && Array.isArray(demoState?.challenges)) ? demoState.challenges : []);
+
+  // Pastikan hanya isi jurnal dan isi day one yang disertakan
+  return {
+    journals: jurnalData,
+    dayOne: dayOneData
+  };
+}
+
+document.getElementById("login-backup-btn")?.addEventListener("click", () => {
+  alert("simpan data tanpa login😉");
+
+  const payload = ambilDataBackupJurnalDanDayOne();
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `diary-stride-backup-${getTanggalLokalHariIni()}.json`;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+
+// 3. Pengaturan Ukuran UI: Kecil, Sedang, Normal, Besar, Extra besar
+const UI_SCALE_STORAGE_KEY = "diary_stride_ui_scale_v1";
+const UI_SCALE_FACTORS = {
+  "kecil": 0.88,
+  "sedang": 0.94,
+  "normal": 1,
+  "besar": 1.12,
+  "extra-besar": 1.24
+};
+
+function terapkanUkuranUI(scaleKey) {
+  const key = scaleKey in UI_SCALE_FACTORS ? scaleKey : "normal";
+  const factor = UI_SCALE_FACTORS[key];
+  document.documentElement.style.setProperty("--ui-scale-factor", String(factor));
+  document.documentElement.setAttribute("data-ui-scale", key);
+  try {
+    localStorage.setItem(UI_SCALE_STORAGE_KEY, key);
+  } catch (_) {}
+
+  document.querySelectorAll(".ui-scale-btn").forEach((btn) => {
+    btn.classList.toggle("active", btn.getAttribute("data-ui-scale") === key);
+  });
+}
+
+document.querySelectorAll(".ui-scale-btn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const scaleKey = btn.getAttribute("data-ui-scale");
+    terapkanUkuranUI(scaleKey);
+  });
+});
+
+document.addEventListener("DOMContentLoaded", () => {
+  let savedScale = "normal";
+  try {
+    savedScale = localStorage.getItem(UI_SCALE_STORAGE_KEY) || "normal";
+  } catch (_) {}
+  terapkanUkuranUI(savedScale);
+});
