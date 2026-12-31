@@ -1639,8 +1639,188 @@ body::before {
 body::after { content: ""; position: fixed; inset: 0; z-index: 999; pointer-events: none; opacity: .14;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
 /* Ringan untuk HP spek rendah: blur kaca dimatikan */
-*, *::before, *::after { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+/* Efek kaca diaktifkan untuk kartu & panel Liquid Glass */
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 .login-buddy { font-size: 3rem; line-height: 1.2; text-align: center; }
 .auth-header .connection-badge { display: table; margin: 0 auto 8px; }
 .calendar-badge-icon { flex: none; color: var(--color-primary-strong); }
+
+
+/* Efek kaca aktif pada elemen Liquid Glass */
+.auth-card,
+.top-bar,
+.journal-card,
+.journal-panel,
+.weekly-mood-card,
+.dayone-card,
+.archive-card,
+.account-card,
+.stat-card,
+.empty-state,
+.reminder-banner,
+.bottom-nav,
+.modal-card,
+.progress-ring-card,
+.not-found-card {
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+}
+
+
+/* === 1. Tombol Uji Coba Redup/Outline & Banner Melayang === */
+.btn-outline-demo {
+  width: 100%;
+  margin-top: 10px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(124, 58, 237, 0.35);
+  background: rgba(245, 243, 255, 0.55);
+  color: #5b21b6;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 180ms ease, transform 180ms ease;
+}
+
+.btn-outline-demo:hover {
+  background: rgba(237, 233, 254, 0.85);
+}
+
+.demo-trial-banner {
+  position: fixed;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(94%, 680px);
+  z-index: 40;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, rgba(109, 40, 217, 0.92), rgba(76, 29, 149, 0.92));
+  color: #ffffff;
+  box-shadow: 0 10px 26px rgba(76, 29, 149, 0.25);
+  font-size: 0.85rem;
+}
+
+.demo-trial-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.demo-banner-cta {
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 0;
+  background: #ffffff;
+  color: #5b21b6;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.demo-banner-exit {
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  background: transparent;
+  color: #ffffff;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+/* === 2. Menu Buat Kata Sandi Akun Google === */
+.account-password-box {
+  margin-top: 14px;
+  padding: 14px;
+  border-radius: 16px;
+  background: linear-gradient(145deg, rgba(245, 243, 255, 0.78), rgba(237, 233, 254, 0.62));
+  border: 1px solid rgba(139, 92, 246, 0.25);
+}
+
+.password-active-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(16, 185, 129, 0.16);
+  color: #065f46;
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+
+/* === 3. Kotak Pesan Estetik di Halaman Login === */
+@keyframes pesan-masuk {
+  0% {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.auth-msg-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+  padding: 11px 14px;
+  border-radius: 14px;
+  font-size: 0.88rem;
+  line-height: 1.4;
+  animation: pesan-masuk 220ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.auth-msg-icon {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.auth-msg-error {
+  background: linear-gradient(135deg, rgba(255, 228, 230, 0.95), rgba(254, 205, 211, 0.88));
+  border: 1px solid rgba(244, 63, 94, 0.32);
+  color: #9f1239;
+  box-shadow: 0 8px 20px rgba(225, 29, 72, 0.12);
+}
+
+.auth-msg-error .auth-msg-icon {
+  background: rgba(225, 29, 72, 0.16);
+  color: #be123c;
+}
+
+.auth-msg-sukses {
+  background: linear-gradient(135deg, rgba(209, 250, 229, 0.95), rgba(167, 243, 208, 0.88));
+  border: 1px solid rgba(16, 185, 129, 0.35);
+  color: #065f46;
+  box-shadow: 0 8px 20px rgba(5, 150, 105, 0.12);
+}
+
+.auth-msg-sukses .auth-msg-icon {
+  background: rgba(16, 185, 129, 0.18);
+  color: #047857;
+}
+
+.auth-msg-info {
+  background: linear-gradient(135deg, rgba(237, 233, 254, 0.95), rgba(224, 231, 255, 0.9));
+  border: 1px solid rgba(124, 58, 237, 0.3);
+  color: #4c1d95;
+  box-shadow: 0 8px 20px rgba(109, 40, 217, 0.14);
+}
+
+.auth-msg-info .auth-msg-icon {
+  background: rgba(124, 58, 237, 0.16);
+  color: #5b21b6;
+}

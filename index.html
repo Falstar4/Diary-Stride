@@ -86,8 +86,11 @@
         </div>
         <p id="login-feedback" class="feedback-msg" role="alert" aria-live="polite"></p>
         <button type="submit" id="login-submit-btn" class="btn-primary btn-press">Masuk</button>
-        <button type="button" id="google-auth-btn" class="btn-secondary btn-press">
+                <button type="button" id="google-auth-btn" class="btn-secondary btn-press">
           Lanjutkan dengan Google
+        </button>
+        <button type="button" id="demo-trial-btn" class="btn-outline-demo">
+          Coba Dulu Tanpa Daftar
         </button>
       </form>
 
@@ -135,6 +138,16 @@
   </section>
 
   <!-- Area Utama Aplikasi -->
+  <div id="demo-trial-banner" class="demo-trial-banner hidden" role="status" aria-live="polite">
+    <span class="demo-trial-text">
+      Mode uji coba — data tidak disimpan. Daftar untuk menyimpan datamu.
+    </span>
+    <div class="demo-trial-actions">
+      <button type="button" id="demo-register-btn" class="demo-banner-cta">Daftar</button>
+      <button type="button" id="demo-exit-btn" class="demo-banner-exit">Keluar dari Mode Uji Coba</button>
+    </div>
+  </div>
+
   <div id="app-shell" class="app-shell hidden">
     <header class="top-bar">
       <div class="top-bar-left">
@@ -182,6 +195,7 @@
         <div class="journal-card">
           <div class="journal-card-header">
             <h4 id="journal-editor-title">Diary Hari Ini</h4>
+              <span id="today-write-status-label" class="status-badge">Bisa diisi</span>
             <span id="journal-lock-badge" class="status-badge">Bisa diisi</span>
           </div>
           <form id="journal-form" novalidate>
@@ -419,6 +433,58 @@
             </div>
           </form>
           <p id="account-security-feedback" class="feedback-msg" role="alert" aria-live="polite"></p>
+
+                    <div id="google-set-password-box" class="account-password-box hidden">
+            <div id="google-password-unlinked-panel">
+              <p class="account-label">Keamanan Masuk</p>
+              <p class="account-subtext">
+                Akunmu masuk lewat Google dan belum punya kata sandi email. Buat kata sandi minimal 8 karakter agar bisa masuk juga pakai email + kata sandi.
+              </p>
+              <div class="field-group">
+                <label for="link-new-password-input">Kata Sandi Baru</label>
+                <div class="password-input-wrap">
+                  <input
+                    id="link-new-password-input"
+                    type="password"
+                    minlength="8"
+                    placeholder="Minimal 8 karakter"
+                    autocomplete="new-password"
+                  />
+                  <button
+                    type="button"
+                    id="toggle-link-new-password"
+                    class="eye-btn btn-press"
+                    aria-label="Tampilkan atau sembunyikan kata sandi baru"
+                  >👁</button>
+                </div>
+              </div>
+              <div class="field-group">
+                <label for="link-confirm-password-input">Konfirmasi Kata Sandi</label>
+                <div class="password-input-wrap">
+                  <input
+                    id="link-confirm-password-input"
+                    type="password"
+                    minlength="8"
+                    placeholder="Ulangi kata sandi baru"
+                    autocomplete="new-password"
+                  />
+                  <button
+                    type="button"
+                    id="toggle-link-confirm-password"
+                    class="eye-btn btn-press"
+                    aria-label="Tampilkan atau sembunyikan konfirmasi kata sandi"
+                  >👁</button>
+                </div>
+              </div>
+              <button type="button" id="submit-link-password-btn" class="btn-primary btn-press">
+                Buat Kata Sandi
+              </button>
+              <p id="link-password-feedback" class="auth-msg-slot" aria-live="polite"></p>
+            </div>
+            <div id="google-password-linked-panel" class="hidden">
+              <span class="password-active-badge">Kata sandi sudah aktif</span>
+            </div>
+          </div>
 
           <button type="button" id="logout-btn" class="btn-secondary btn-press">Keluar dari Akun</button>
         </div>

@@ -2173,3 +2173,339 @@ function updateLoginBuddy() {
 document.addEventListener("click", (e) => {
   if (e.target.closest("button")) navigator.vibrate?.(10);
 });
+
+
+// =========================================================================
+// TANGGAL LOKAL PENGGUNA (YYYY-MM-DD)
+// =========================================================================
+function getTanggalLokalHariIni(dateObj = new Date()) {
+  const thn = dateObj.getFullYear();
+  const bln = String(dateObj.getMonth() + 1).padStart(2, "0");
+  const tgl = String(dateObj.getDate()).padStart(2, "0");
+  return `${thn}-${bln}-${tgl}`;
+}
+
+let activeLocalDateKey = getTanggalLokalHariIni();
+
+// =========================================================================
+// 3. KOTAK PESAN ESTETIK DI HALAMAN LOGIN: tampilPesan(jenis, teks)
+// =========================================================================
+let pesanLoginTimer = null;
+
+function tampilPesan(jenis, teks, targetContainerId = "login-feedback") {
+  const box = document.getElementById(targetContainerId);
+  if (!box) return;
+
+  if (pesanLoginTimer) {
+    clearTimeout(pesanLoginTimer);
+    pesanLoginTimer = null;
+  }
+
+  if (!teks) {
+    box.innerHTML = "";
+    box.className = "";
+    return;
+  }
+
+  const normalized = jenis === "sukses" || jenis === "info" ? jenis : "error";
+  const ikonMap = {
+    error: "!",
+    sukses: "✓",
+    info: "i"
+  };
+
+  box.className = `auth-msg-card auth-msg-${normalized}`;
+  box.innerHTML = `
+    <span class="auth-msg-icon" aria-hidden="true">${ikonMap[normalized]}</span>
+    <span>${teks}</span>
+  `;
+
+  if (normalized === "sukses" || normalized === "info") {
+    pesanLoginTimer = setTimeout(() => {
+      if (box.classList.contains(`auth-msg-${normalized}`)) {
+        box.innerHTML = "";
+        box.className = "";
+      }
+    }, 4200);
+  }
+}
+
+// =========================================================================
+// 1. MODE UJI COBA (PENONTON TANPA DAFTAR - HANYA MEMORI / localStorage)
+// =========================================================================
+const DEMO_STORAGE_KEY = "diary_stride_demo_trial_v1";
+let isDemoMode = false;
+
+function buatDataContohUjiCoba() {
+  const hariIni = getTanggalLokalHariIni();
+  return {
+    journals: {
+      [hariIni]: {
+        date: hariIni,
+        mood: 4,
+        content: "Contoh diary hari ini: mulai membiasakan menulis singkat tanpa terburu-buru."
+      },
+      "2026-12-29": {
+        date: "2026-12-29",
+        mood: 5,
+        content: "Contoh diary sebelumnya: konsisten menjaga langkah kecil sepanjang hari."
+      }
+    },
+    challenges: [
+      { id: "demo-c1", title: "Jurnal 5 Menit Sebelum Tidur", streak: 4, doneToday: true },
+      { id: "demo-c2", title: "Jalan Kaki Santai 15 Menit", streak: 2, doneToday: false }
+    ],
+    moods: {
+      [hariIni]: 4,
+      "2026-12-29": 5
+    }
+  };
+}
+
+let demoState = buatDataContohUjiCoba();
+
+function muatDataDemoDariLocalStorage() {
+  try {
+    const raw = localStorage.getItem(DEMO_STORAGE_KEY);
+    if (raw) {
+      demoState = JSON.parse(raw);
+    } else {
+      demoState = buatDataContohUjiCoba();
+      localStorage.setItem(DEMO_STORAGE_KEY, JSON.stringify(demoState));
+    }
+  } catch (_) {
+    demoState = buatDataContohUjiCoba();
+  }
+}
+
+function bersihkanDataDemo() {
+  demoState = buatDataContohUjiCoba();
+  try {
+    localStorage.removeItem(DEMO_STORAGE_KEY);
+  } catch (_) {}
+}
+
+function perbaruiBannerModeUjiCoba() {
+  const banner = document.getElementById("demo-trial-banner");
+  if (!banner) return;
+  banner.classList.toggle("hidden", !isDemoMode);
+}
+
+function masukModeUjiCoba() {
+  isDemoMode = true;
+  muatDataDemoDariLocalStorage();
+  perbaruiBannerModeUjiCoba();
+  document.getElementById("auth-screen")?.classList.add("hidden");
+  document.getElementById("app-shell")?.classList.remove("hidden");
+  if (typeof journalsMap === "object") {
+    Object.keys(journalsMap).forEach((k) => delete journalsMap[k]);
+    Object.assign(journalsMap, demoState.journals);
+  }
+  if (typeof renderCalendar === "function") renderCalendar();
+  if (typeof renderJournalList === "function") renderJournalList();
+  if (typeof renderWeeklyMoodChart === "function") renderWeeklyMoodChart();
+  if (typeof updateStatsSummary === "function") updateStatsSummary();
+  renderStatusDiaryHariIni();
+}
+
+function keluarModeUjiCoba() {
+  isDemoMode = false;
+  bersihkanDataDemo();
+  perbaruiBannerModeUjiCoba();
+  document.getElementById("app-shell")?.classList.add("hidden");
+  document.getElementById("auth-screen")?.classList.remove("hidden");
+  tampilPesan("info", "Kamu keluar dari Mode Uji Coba.");
+}
+
+function tolakAksiSimpanDiModeUjiCoba() {
+  tampilPesan("info", "Mode uji coba — data tidak disimpan. Daftar untuk menyimpan datamu.", "login-feedback");
+  alert("Mode uji coba — data tidak disimpan. Daftar untuk menyimpan datamu.");
+  return true;
+}
+
+document.getElementById("demo-trial-btn")?.addEventListener("click", masukModeUjiCoba);
+document.getElementById("demo-exit-btn")?.addEventListener("click", keluarModeUjiCoba);
+document.getElementById("demo-register-btn")?.addEventListener("click", () => {
+  keluarModeUjiCoba();
+  document.getElementById("tab-register")?.click();
+});
+
+// Toggle ikon mata untuk kolom Buat Kata Sandi & Konfirmasi
+function bindPasswordEyeToggle(btnId, inputId) {
+  const btn = document.getElementById(btnId);
+  const input = document.getElementById(inputId);
+  if (!btn || !input) return;
+  btn.addEventListener("click", () => {
+    const isPass = input.type === "password";
+    input.type = isPass ? "text" : "password";
+  });
+}
+bindPasswordEyeToggle("toggle-link-new-password", "link-new-password-input");
+bindPasswordEyeToggle("toggle-link-confirm-password", "link-confirm-password-input");
+
+// =========================================================================
+// 2. MENU "BUAT KATA SANDI" UNTUK PENGGUNA GOOGLE (linkWithCredential)
+// =========================================================================
+function perbaruiMenuBuatKataSandi(user) {
+  const box = document.getElementById("google-set-password-box");
+  const unlinkedPanel = document.getElementById("google-password-unlinked-panel");
+  const linkedPanel = document.getElementById("google-password-linked-panel");
+  if (!box || !unlinkedPanel || !linkedPanel || !user) return;
+
+  const providerIds = (user.providerData || []).map((p) => p.providerId);
+  const punyaGoogle = providerIds.includes("google.com");
+  const punyaPassword = providerIds.includes("password");
+
+  if (!punyaGoogle && !punyaPassword) {
+    box.classList.add("hidden");
+    return;
+  }
+
+  box.classList.remove("hidden");
+  if (punyaPassword) {
+    unlinkedPanel.classList.add("hidden");
+    linkedPanel.classList.remove("hidden");
+  } else {
+    unlinkedPanel.classList.remove("hidden");
+    linkedPanel.classList.add("hidden");
+  }
+}
+
+document.getElementById("submit-link-password-btn")?.addEventListener("click", async () => {
+  const user = auth.currentUser;
+  const passInput = document.getElementById("link-new-password-input");
+  const confirmInput = document.getElementById("link-confirm-password-input");
+  const sandiBaru = passInput?.value || "";
+  const konfirmasi = confirmInput?.value || "";
+
+  if (!user || !user.email) {
+    tampilPesan("error", "Email akun tidak ditemukan.", "link-password-feedback");
+    return;
+  }
+  if (sandiBaru.length < 8) {
+    tampilPesan("error", "Kata sandi minimal 8 karakter.", "link-password-feedback");
+    return;
+  }
+  if (sandiBaru !== konfirmasi) {
+    tampilPesan("error", "Konfirmasi kata sandi tidak cocok.", "link-password-feedback");
+    return;
+  }
+
+  try {
+    const credential = EmailAuthProvider.credential(user.email, sandiBaru);
+    await linkWithCredential(user, credential);
+    passInput.value = "";
+    confirmInput.value = "";
+    perbaruiMenuBuatKataSandi(auth.currentUser);
+    tampilPesan(
+      "sukses",
+      "Kata sandi berhasil dibuat. Sekarang kamu bisa masuk pakai email + kata sandi juga.",
+      "link-password-feedback"
+    );
+  } catch (err) {
+    const code = err?.code || "";
+    if (code === "auth/provider-already-linked") {
+      perbaruiMenuBuatKataSandi(auth.currentUser);
+      tampilPesan("info", "Kata sandi sudah aktif pada akun ini.", "link-password-feedback");
+    } else if (code === "auth/weak-password") {
+      tampilPesan("error", "Kata sandi terlalu lemah. Gunakan minimal 8 karakter.", "link-password-feedback");
+    } else if (code === "auth/requires-recent-login") {
+      tampilPesan(
+        "error",
+        "Sesi masuk sudah lama. Silakan masuk ulang pakai Google dulu, lalu coba lagi.",
+        "link-password-feedback"
+      );
+    } else {
+      tampilPesan("error", `Gagal membuat kata sandi: ${err?.message || code}`, "link-password-feedback");
+    }
+  }
+});
+
+// =========================================================================
+// 4. ALUR SIMPAN DIARY HARI INI BERBASIS FIRESTORE + TANGGAL LOKAL
+// =========================================================================
+async function cekDokumenDiaryHariIni(uid, tanggalKey) {
+  if (isDemoMode) {
+    return demoState.journals?.[tanggalKey] || null;
+  }
+  if (!uid || !tanggalKey) return null;
+  const snap = await getDoc(doc(db, "users", uid, "journals", tanggalKey));
+  return snap.exists() ? snap.data() : null;
+}
+
+async function renderStatusDiaryHariIni() {
+  const tanggalKey = getTanggalLokalHariIni();
+  activeLocalDateKey = tanggalKey;
+
+  const saveBtn = document.getElementById("save-journal-btn");
+  const actionsGroup = document.getElementById("post-save-diary-actions");
+  const textarea = document.getElementById("journal-content");
+  const statusLabel = document.getElementById("today-write-status-label");
+
+  let docHariIni = null;
+  if (isDemoMode) {
+    docHariIni = demoState.journals?.[tanggalKey] || null;
+  } else if (auth.currentUser) {
+    try {
+      docHariIni = await cekDokumenDiaryHariIni(auth.currentUser.uid, tanggalKey);
+      if (docHariIni && typeof journalsMap === "object") {
+        journalsMap[tanggalKey] = docHariIni;
+      } else if (!docHariIni && typeof journalsMap === "object") {
+        delete journalsMap[tanggalKey];
+      }
+    } catch (_) {
+      docHariIni = typeof journalsMap === "object" ? journalsMap[tanggalKey] || null : null;
+    }
+  }
+
+  const sudahMenulis = Boolean(docHariIni);
+
+  if (sudahMenulis) {
+    if (statusLabel) statusLabel.textContent = "Sudah ditulis hari ini";
+    saveBtn?.classList.add("hidden");
+    actionsGroup?.classList.remove("hidden");
+    if (textarea) {
+      textarea.value = docHariIni.content || "";
+      textarea.readOnly = true;
+      textarea.classList.add("hidden");
+    }
+    document.querySelector(".mood-selector-row")?.classList.add("hidden");
+    document.getElementById("post-save-close-btn")?.classList.add("hidden");
+  } else {
+    if (statusLabel) statusLabel.textContent = "Bisa diisi";
+    if (saveBtn) {
+      saveBtn.classList.remove("hidden");
+      saveBtn.disabled = false;
+      saveBtn.textContent = "Simpan Diary";
+    }
+    actionsGroup?.classList.add("hidden");
+    if (textarea) {
+      textarea.readOnly = false;
+      textarea.classList.remove("hidden");
+    }
+    document.querySelector(".mood-selector-row")?.classList.remove("hidden");
+  }
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  renderStatusDiaryHariIni();
+});
+
+onAuthStateChanged(auth, (user) => {
+  if (user) {
+    isDemoMode = false;
+    perbaruiBannerModeUjiCoba();
+    perbaruiMenuBuatKataSandi(user);
+    renderStatusDiaryHariIni();
+  } else if (!isDemoMode) {
+    document.getElementById("google-set-password-box")?.classList.add("hidden");
+  }
+});
+
+setInterval(() => {
+  const sekarangKey = getTanggalLokalHariIni();
+  if (sekarangKey !== activeLocalDateKey) {
+    activeLocalDateKey = sekarangKey;
+    renderStatusDiaryHariIni();
+  }
+}, 30000);
