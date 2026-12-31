@@ -539,6 +539,20 @@
           <label for="activity-target">Target</label>
           <input id="activity-target" type="text" placeholder="Contoh: Centang setiap hari" />
         </div>
+        <div class="field-group">
+          <label for="activity-mode">Mode Tantangan</label>
+          <select id="activity-mode">
+            <option value="umum">Umum (istirahat bebas diatur)</option>
+            <option value="olahraga">Olahraga (istirahat 1–3 hari/minggu)</option>
+            <option value="belajar">Belajar (istirahat 1 hari/minggu)</option>
+            <option value="tanpa_istirahat">Tanpa Istirahat (mode ketat)</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <label for="activity-rest-per-week">Jatah Istirahat per Minggu (0–6 hari)</label>
+          <input id="activity-rest-per-week" type="number" min="0" max="6" value="1" />
+          <p class="field-hint">Mode hanya mengisi angka awal, kamu tetap bisa ubah manual (0–6 hari).</p>
+        </div>
         <p id="activity-feedback" class="feedback-msg" role="alert" aria-live="polite"></p>
         <button type="submit" id="save-activity-btn" class="btn-primary btn-press">Simpan Aktivitas</button>
       </form>

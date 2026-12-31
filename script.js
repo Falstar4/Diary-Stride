@@ -2522,3 +2522,220 @@ setInterval(() => {
     renderStatusDiaryHariIni();
   }
 }, 30000);
+
+
+// =========================================================================
+// FITUR HARI ISTIRAHAT DAY ONE (Senin–Minggu, subkoleksi istirahat/[tanggal])
+// =========================================================================
+const DAYONE_MODE_LABELS = {
+  umum: "Umum",
+  olahraga: "Olahraga",
+  belajar: "Belajar",
+  tanpa_istirahat: "Tanpa Istirahat"
+};
+
+const DAYONE_MODE_DEFAULTS = {
+  umum: 1,
+  olahraga: 2,
+  belajar: 1,
+  tanpa_istirahat: 0
+};
+
+const BULAN_SHORT_ID = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+
+function formatTanggalSingkatID(dateKey) {
+  if (!dateKey || !/^\d{4}-\d{2}-\d{2}$/.test(dateKey)) return "-";
+  const [y, m, d] = dateKey.split("-").map(Number);
+  return `${d} ${BULAN_SHORT_ID[(m - 1) || 0]} ${y}`;
+}
+
+// Dapatkan rentang minggu Senin–Minggu untuk tanggal YYYY-MM-DD
+function getMingguRange(dateKey = getTanggalLokalHariIni()) {
+  const [y, m, d] = dateKey.split("-").map(Number);
+  const dt = new Date(y, m - 1, d);
+  const day = dt.getDay(); // 0=Minggu, 1=Senin, ...
+  const diffToMon = day === 0 ? -6 : 1 - day;
+  const monday = new Date(dt);
+  monday.setDate(dt.getDate() + diffToMon);
+  const keys = [];
+  for (let i = 0; i < 7; i++) {
+    const cur = new Date(monday);
+    cur.setDate(monday.getDate() + i);
+    keys.push(getTanggalLokalHariIni(cur));
+  }
+  return keys;
+}
+
+// Hitung ulang streak dari data centang selesai + hari istirahat
+// Hari selesai dan hari istirahat sama-sama menjaga streak tetap jalan; hari bolong memutusnya.
+function hitungUlangStreakDenganIstirahat(checkedDates = [], restDates = [], todayStr = getTanggalLokalHariIni()) {
+  const doneSet = new Set(checkedDates.filter(Boolean));
+  const restSet = new Set(restDates.filter(Boolean));
+  if (doneSet.size === 0 && restSet.size === 0) return 0;
+
+  let streak = 0;
+  const [y, m, d] = todayStr.split("-").map(Number);
+  const cursor = new Date(y, m - 1, d);
+
+  // Jika hari ini belum selesai/istirahat, mulai cek dari kemarin agar streak hari ini belum langsung putus
+  const todayKeyLocal = getTanggalLokalHariIni(cursor);
+  if (!doneSet.has(todayKeyLocal) && !restSet.has(todayKeyLocal)) {
+    cursor.setDate(cursor.getDate() - 1);
+  }
+
+  for (let i = 0; i < 3650; i++) {
+    const key = getTanggalLokalHariIni(cursor);
+    if (doneSet.has(key)) {
+      streak += 1;
+      cursor.setDate(cursor.getDate() - 1);
+    } else if (restSet.has(key)) {
+      // Hari istirahat menjaga streak tetap jalan tapi tidak menambah hitungan hari selesai
+      cursor.setDate(cursor.getDate() - 1);
+    } else {
+      break;
+    }
+  }
+  return streak;
+}
+
+// Hubungkan dropdown mode ke input angka awal istirahat (tetap bisa diubah manual 0-6)
+const activityModeSelect = document.getElementById("activity-mode");
+const activityRestInput = document.getElementById("activity-rest-per-week");
+activityModeSelect?.addEventListener("change", () => {
+  const modeVal = activityModeSelect.value;
+  if (activityRestInput && modeVal in DAYONE_MODE_DEFAULTS) {
+    activityRestInput.value = String(DAYONE_MODE_DEFAULTS[modeVal]);
+  }
+});
+
+// Cache lokal data istirahat per tantangan: { [challengeId]: Set(["YYYY-MM-DD", ...]) }
+const dayOneRestMap = {};
+
+async function loadRestDatesForChallenge(uid, challengeId) {
+  if (!uid || !challengeId) return new Set();
+  try {
+    const snap = await getDocs(collection(db, "users", uid, "dayOneChallenges", challengeId, "istirahat"));
+    const set = new Set();
+    snap.forEach((d) => set.add(d.id));
+    dayOneRestMap[challengeId] = set;
+    return set;
+  } catch (_) {
+    dayOneRestMap[challengeId] = dayOneRestMap[challengeId] || new Set();
+    return dayOneRestMap[challengeId];
+  }
+}
+
+async function setHariIstirahatHariIni(item) {
+  if (!currentUser || !item?.id) return;
+  const hariIni = getTanggalLokalHariIni();
+  const restSet = dayOneRestMap[item.id] || new Set();
+  const quotaMax = Math.max(0, Math.min(6, Number(item.istirahatPerMinggu ?? 0)));
+  const weekKeys = getMingguRange(hariIni);
+  const usedThisWeek = weekKeys.filter((k) => restSet.has(k)).length;
+
+  // Hari istirahat tidak bisa diisi mundur untuk tanggal yang sudah lewat (hanya hariIni)
+  if (restSet.has(hariIni)) {
+    // Batalkan status istirahat hari ini
+    try {
+      await deleteDoc(doc(db, "users", currentUser.uid, "dayOneChallenges", item.id, "istirahat", hariIni));
+      restSet.delete(hariIni);
+      dayOneRestMap[item.id] = restSet;
+      if (typeof renderDayOneList === "function") renderDayOneList();
+      if (typeof showToast === "function") showToast("Hari istirahat hari ini dibatalkan");
+    } catch (_) {}
+    return;
+  }
+
+  if (usedThisWeek >= quotaMax) {
+    if (typeof showToast === "function") showToast("Kuota istirahat minggu ini sudah habis.");
+    return;
+  }
+
+  try {
+    await setDoc(doc(db, "users", currentUser.uid, "dayOneChallenges", item.id, "istirahat", hariIni), {
+      tanggal: hariIni,
+      createdAt: serverTimestamp()
+    });
+    restSet.add(hariIni);
+    dayOneRestMap[item.id] = restSet;
+
+    // Hitung ulang streak dengan menjaga streak pada hari istirahat
+    const checkedDates = item.lastCheckedDate ? [item.lastCheckedDate] : [];
+    const newStreak = hitungUlangStreakDenganIstirahat(checkedDates, Array.from(restSet), hariIni);
+    await setDoc(doc(db, "users", currentUser.uid, "dayOneChallenges", item.id), {
+      streak: Math.max(Number(item.streak || 0), newStreak)
+    }, { merge: true });
+
+    if (typeof renderDayOneList === "function") renderDayOneList(item.id);
+    if (typeof showToast === "function") showToast("🌙 Hari istirahat dicatat — streak tetap aman!");
+  } catch (err) {
+    if (typeof showToast === "function") showToast("Gagal mencatat hari istirahat.");
+  }
+}
+
+// Perbarui data tantangan baru saat form tambah aktivitas disubmit (simpan mode, istirahatPerMinggu, tanggalMulai)
+const _origAddActivityHandler = null;
+addActivityForm?.addEventListener("submit", () => {
+  const modeVal = activityModeSelect?.value || "umum";
+  const restVal = Math.max(0, Math.min(6, Number(activityRestInput?.value ?? 1)));
+  window.__pendingDayOneRestMeta = {
+    mode: modeVal,
+    istirahatPerMinggu: restVal,
+    tanggalMulai: getTanggalLokalHariIni()
+  };
+}, true);
+
+// Lengkapi rendering keterangan mode, kuota mingguan, tanggal mulai, dan tombol "Istirahat" di setiap kartu tantangan
+function enhanceDayOneCardWithRestUI(card, item) {
+  if (!card || !item) return;
+  const hariIni = getTanggalLokalHariIni();
+  const modeKey = item.mode || "umum";
+  const modeLabel = DAYONE_MODE_LABELS[modeKey] || "Umum";
+  const quotaMax = Math.max(0, Math.min(6, Number(item.istirahatPerMinggu ?? (DAYONE_MODE_DEFAULTS[modeKey] ?? 0))));
+  const tanggalMulai = item.tanggalMulai || item.streakStartDate || hariIni;
+
+  const restSet = dayOneRestMap[item.id] || new Set();
+  const weekKeys = getMingguRange(hariIni);
+  const usedThisWeek = weekKeys.filter((k) => restSet.has(k)).length;
+  const remaining = Math.max(0, quotaMax - usedThisWeek);
+  const isRestToday = restSet.has(hariIni);
+
+  // Keterangan: "Mode Olahraga • Istirahat 2x/minggu • Mulai 31 Des 2026"
+  const metaEl = document.createElement("p");
+  metaEl.className = "dayone-mode-meta";
+  metaEl.textContent = `Mode ${modeLabel} • Istirahat ${quotaMax}x/minggu • Mulai ${formatTanggalSingkatID(tanggalMulai)}`;
+  card.appendChild(metaEl);
+
+  // Sisa kuota minggu ini
+  const quotaEl = document.createElement("span");
+  quotaEl.className = `dayone-rest-quota${remaining === 0 && !isRestToday ? " exhausted" : ""}`;
+  quotaEl.textContent = `Istirahat tersisa: ${remaining} dari ${quotaMax}`;
+  card.appendChild(quotaEl);
+
+  // Tombol Istirahat hari ini (ikon bulan)
+  const actionsRow = document.createElement("div");
+  actionsRow.className = "dayone-actions-row";
+  const restBtn = document.createElement("button");
+  restBtn.type = "button";
+  restBtn.className = `rest-day-btn spring-btn${isRestToday ? " active" : ""}`;
+  restBtn.textContent = isRestToday ? "🌙 Istirahat (Aktif)" : "🌙 Istirahat";
+  if (!isRestToday && remaining <= 0) {
+    restBtn.disabled = true;
+    restBtn.title = "Kuota istirahat minggu ini sudah habis";
+  }
+  restBtn.addEventListener("click", () => setHariIstirahatHariIni(item));
+  actionsRow.appendChild(restBtn);
+  card.appendChild(actionsRow);
+}
+
+// Hook ke renderDayOneList agar setiap kartu otomatis menampilkan info mode, kuota, dan tombol Istirahat
+if (typeof renderDayOneList === "function") {
+  const __origRenderDayOneList = renderDayOneList;
+  renderDayOneList = function (animatedId = null) {
+    __origRenderDayOneList(animatedId);
+    const cards = dayoneListContainer?.querySelectorAll(".dayone-card") || [];
+    dayOneItems.forEach((item, idx) => {
+      if (cards[idx]) enhanceDayOneCardWithRestUI(cards[idx], item);
+    });
+  };
+}
