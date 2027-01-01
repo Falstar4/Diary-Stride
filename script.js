@@ -540,10 +540,7 @@ function renderAccountSecrets() {
   if (accountEmail) {
     accountEmail.textContent = isAccountEmailVisible ? realEmail : maskEmail(realEmail);
   }
-  if (accountUid) {
-  }
   setEyeButtonState(toggleAccountEmailBtn, isAccountEmailVisible);
-  setEyeButtonState(toggleAccountUidBtn, isAccountUidVisible);
 }
 
 toggleAccountEmailBtn?.addEventListener("click", () => {
@@ -2215,6 +2212,12 @@ function tampilPesan(jenis, teks, targetContainerId = "login-feedback") {
 const DEMO_STORAGE_KEY = "diary_stride_demo_trial_v1";
 let isDemoMode = false;
 
+function kemarinUjiCoba() {
+  const d = new Date();
+  d.setDate(d.getDate() - 1);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
 function buatDataContohUjiCoba() {
   const hariIni = getTanggalLokalHariIni();
   return {
@@ -2224,8 +2227,8 @@ function buatDataContohUjiCoba() {
         mood: 4,
         content: "Contoh diary hari ini: mulai membiasakan menulis singkat tanpa terburu-buru."
       },
-      "2026-12-29": {
-        date: "2026-12-29",
+      [kemarinUjiCoba()]: {
+        date: kemarinUjiCoba(),
         mood: 5,
         content: "Contoh diary sebelumnya: konsisten menjaga langkah kecil sepanjang hari."
       }
@@ -2236,7 +2239,7 @@ function buatDataContohUjiCoba() {
     ],
     moods: {
       [hariIni]: 4,
-      "2026-12-29": 5
+      [kemarinUjiCoba()]: 5
     }
   };
 }
@@ -2280,6 +2283,14 @@ function masukModeUjiCoba() {
     Object.keys(journalsMap).forEach((k) => delete journalsMap[k]);
     Object.assign(journalsMap, demoState.journals);
   }
+  dayOneItems = demoState.challenges.map((c) => ({ ...c, lastCheckedDate: c.doneToday ? todayKey : "" }));
+  journalContent.value = journalsMap[todayKey]?.content || "";
+  setTodayJournalEditorClosed(false);
+  setPostSaveActionsVisible(Boolean(journalsMap[todayKey]));
+  renderDayOneList();
+  renderArchiveList();
+  accountName.textContent = "Pengguna Uji Coba";
+  accountEmail.textContent = "Belum daftar";
   if (typeof renderCalendar === "function") renderCalendar();
   if (typeof renderJournalList === "function") renderJournalList();
   if (typeof updateStatsSummary === "function") updateStatsSummary();
@@ -2300,6 +2311,17 @@ function tolakAksiSimpanDiModeUjiCoba() {
   alert("Mode uji coba — data tidak disimpan. Daftar untuk menyimpan datamu.");
   return true;
 }
+
+// Mode uji coba: tombol yang mengubah data memberi pesan, bukan diam saja
+["submit", "click"].forEach((type) =>
+  document.addEventListener(type, (e) => {
+    if (!isDemoMode) return;
+    if (type === "click" && !e.target.closest(".check-btn, .delete-mini-btn, #post-save-remove-btn, #edit-name-btn, #toggle-reminder-btn, #open-set-password-btn")) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    tolakAksiSimpanDiModeUjiCoba();
+  }, true)
+);
 
 document.getElementById("demo-trial-btn")?.addEventListener("click", masukModeUjiCoba);
 document.getElementById("demo-exit-btn")?.addEventListener("click", keluarModeUjiCoba);

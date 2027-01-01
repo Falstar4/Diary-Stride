@@ -2494,3 +2494,8 @@ textarea:focus-visible,
   bottom: 0;
   z-index: 2;
 }
+
+/* Notifikasi "Tersimpan" tidak boleh menghalangi ketukan */
+.success-toast { pointer-events: none; }
+/* Banner uji coba ikut alur halaman, tidak menutupi header dan tombol tutup modal */
+.demo-trial-banner { position: relative; top: 0; left: 0; transform: none; margin: 8px auto; z-index: 1; }
