@@ -3002,11 +3002,6 @@ function pasangAnimasiTahap3() {
     fadeTargets.forEach((el) => el.classList.add("is-visible"));
   }
 
-  // 2. Glass Shimmer pada kartu utama
-  document.querySelectorAll(".card, .auth-card").forEach((card) => {
-    card.classList.add("ds-glass-shimmer");
-  });
-
   // 3. Micro Spring pada tombol
   document.querySelectorAll("button, .btn, .nav-item, .nav-center-btn").forEach((btn) => {
     btn.classList.add("ds-micro-spring");
@@ -3123,12 +3118,17 @@ function initAccountThemeControls() {
   applyChoice(readMode());
 }
 
+
 function pastikanKalenderMuncul() {
+  const skeleton = document.getElementById("app-skeleton-screen");
+  if (skeleton) skeleton.classList.add("hidden");
+  const progScreen = document.getElementById("opening-progress-screen");
+  if (progScreen) progScreen.classList.add("hidden");
+
   const grid = document.getElementById("calendar-grid");
   const label = document.getElementById("calendar-month-label");
   if (!grid || !label) return;
 
-  // Pastikan panel grid kalender tampil saat mode kotak-kota aktif
   const gridView = document.getElementById("journal-grid-view");
   const listView = document.getElementById("journal-list-view");
   if (gridView && (!listView || !listView.classList.contains("active"))) {
@@ -3141,18 +3141,15 @@ function pastikanKalenderMuncul() {
     } catch (_) {}
   }
 
-  // Fallback jika label bulan masih "-" atau grid kosong
-  if (!label.textContent || label.textContent.trim() === "-") {
-    const now = new Date();
-    const y = typeof viewYear === "number" ? viewYear : now.getFullYear();
-    const m = typeof viewMonth === "number" ? viewMonth : now.getMonth();
+  const now = new Date();
+  const y = (typeof viewYear === "number" && !Number.isNaN(viewYear)) ? viewYear : now.getFullYear();
+  const m = (typeof viewMonth === "number" && !Number.isNaN(viewMonth)) ? viewMonth : now.getMonth();
+
+  if (!label.textContent || label.textContent.trim() === "-" || label.textContent.trim() === "") {
     label.textContent = new Date(y, m, 1).toLocaleDateString("id-ID", { month: "long", year: "numeric" });
   }
 
   if (grid.children.length === 0) {
-    const now = new Date();
-    const y = typeof viewYear === "number" ? viewYear : now.getFullYear();
-    const m = typeof viewMonth === "number" ? viewMonth : now.getMonth();
     const firstDay = new Date(y, m, 1).getDay();
     const daysInMonth = new Date(y, m + 1, 0).getDate();
     const todayStr = (typeof todayKey === "string" && todayKey)
@@ -3175,6 +3172,7 @@ function pastikanKalenderMuncul() {
     }
   }
 }
+
 
 document.addEventListener("DOMContentLoaded", () => {
   initAccountThemeControls();
@@ -3222,7 +3220,12 @@ const MONTHLY_THEMES_LIGHT = {
 function terapkanTemaBulananOtomatis() {
   const now = new Date();
   const monthNum = now.getMonth() + 1; // 1..12
-  const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+  let currentAttrTheme = document.documentElement.getAttribute("data-theme");
+  if (!currentAttrTheme && window.matchMedia) {
+    currentAttrTheme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    document.documentElement.setAttribute("data-theme", currentAttrTheme);
+  }
+  const isDark = currentAttrTheme === "dark";
   const palette = isDark ? MONTHLY_THEMES_DARK[monthNum] : MONTHLY_THEMES_LIGHT[monthNum];
   if (!palette) return;
 
@@ -3245,3 +3248,6 @@ document.addEventListener("DOMContentLoaded", () => {
     attributeFilter: ["data-theme", "data-theme-mode"]
   });
 });
+
+terapkanTemaBulananOtomatis();
+pastikanKalenderMuncul();
