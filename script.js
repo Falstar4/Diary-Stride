@@ -2594,7 +2594,7 @@ async function setHariIstirahatHariIni(item) {
   if (!currentUser || !item?.id) return;
   const hariIni = getTanggalLokalHariIni();
   const restSet = dayOneRestMap[item.id] || new Set();
-  const quotaMax = Math.max(0, Math.min(6, Number(item.istirahatPerMinggu ?? 0)));
+  const quotaMax = Math.max(3, Math.min(6, Number(item.istirahatPerMinggu ?? 3) || 3));
   const weekKeys = getMingguRange(hariIni);
   const usedThisWeek = weekKeys.filter((k) => restSet.has(k)).length;
 
@@ -2642,7 +2642,7 @@ async function setHariIstirahatHariIni(item) {
 const _origAddActivityHandler = null;
 addActivityForm?.addEventListener("submit", () => {
   const modeVal = activityModeSelect?.value || "umum";
-  const restVal = Math.max(0, Math.min(6, Number(activityRestInput?.value ?? 1)));
+  const restVal = Math.max(3, Math.min(6, Number(activityRestInput?.value ?? 3) || 3));
   window.__pendingDayOneRestMeta = {
     mode: modeVal,
     istirahatPerMinggu: restVal,
@@ -2656,7 +2656,7 @@ function enhanceDayOneCardWithRestUI(card, item) {
   const hariIni = getTanggalLokalHariIni();
   const modeKey = item.mode || "umum";
   const modeLabel = DAYONE_MODE_LABELS[modeKey] || "Umum";
-  const quotaMax = Math.max(0, Math.min(6, Number(item.istirahatPerMinggu ?? (DAYONE_MODE_DEFAULTS[modeKey] ?? 0))));
+  const quotaMax = Math.max(3, Math.min(6, Number(item.istirahatPerMinggu ?? 3) || 3));
   const tanggalMulai = item.tanggalMulai || item.streakStartDate || hariIni;
 
   const restSet = dayOneRestMap[item.id] || new Set();
@@ -3248,3 +3248,24 @@ document.addEventListener("DOMContentLoaded", () => {
 
 terapkanTemaBulananOtomatis();
 pastikanKalenderMuncul();
+
+
+// Pastikan input jumlah hari istirahat per minggu minimal 3
+(function enforceMinThreeRestDaysPerWeek() {
+  const syncMinThree = () => {
+    const inp = document.getElementById("activity-rest-per-week");
+    if (!inp) return;
+    inp.min = "3";
+    const num = Number(inp.value);
+    if (!inp.value || Number.isNaN(num) || num < 3) {
+      inp.value = "3";
+    }
+  };
+  document.addEventListener("DOMContentLoaded", syncMinThree);
+  document.addEventListener("change", (e) => {
+    if (e.target && e.target.id === "activity-rest-per-week") {
+      syncMinThree();
+    }
+  });
+  syncMinThree();
+})();

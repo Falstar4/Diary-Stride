@@ -596,7 +596,13 @@
           <label for="activity-target">Target</label>
           <input id="activity-target" type="text" placeholder="Contoh: Centang setiap hari" />
         </div>
-        <p id="activity-feedback" class="feedback-msg" role="alert" aria-live="polite"></p>
+        
+        <div class="field-group" id="activity-rest-group">
+          <label for="activity-rest-per-week">Jumlah Hari Istirahat per Minggu (Minimal 3)</label>
+          <input id="activity-rest-per-week" type="number" min="3" max="6" step="1" value="3" />
+          <p class="field-hint">Minimal 3 hari istirahat per minggu (batas 3–6 hari).</p>
+        </div>
+<p id="activity-feedback" class="feedback-msg" role="alert" aria-live="polite"></p>
         <button type="submit" id="save-activity-btn" class="btn-primary btn-press">Simpan Aktivitas</button>
       </form>
     </div>
