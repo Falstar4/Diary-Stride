@@ -2958,3 +2958,110 @@ function initStreakIconPickerAndRamadhan() {
 window.addEventListener("online", terapkanFallbackIconStreak);
 window.addEventListener("offline", terapkanFallbackIconStreak);
 document.addEventListener("DOMContentLoaded", initStreakIconPickerAndRamadhan);
+
+
+// =========================================================================
+// TAHAP 3: 3 ANIMASI (FADE UP, GLASS SHIMMER, MICRO SPRING) & FIX TOMBOL TEMA
+// =========================================================================
+
+function pasangAnimasiTahap3() {
+  const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // 1. Fade Up pada kartu/bagian saat di-scroll
+  const fadeTargets = document.querySelectorAll(".card, .auth-card, .view-section > div");
+  fadeTargets.forEach((el) => {
+    el.classList.add("ds-fade-up");
+    if (reduced) {
+      el.classList.add("is-visible");
+    }
+  });
+
+  if (!reduced && "IntersectionObserver" in window) {
+    const io = new IntersectionObserver((entries, obs) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add("is-visible");
+          obs.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.08 });
+
+    fadeTargets.forEach((el) => io.observe(el));
+  } else {
+    fadeTargets.forEach((el) => el.classList.add("is-visible"));
+  }
+
+  // 2. Glass Shimmer pada kartu utama
+  document.querySelectorAll(".card, .auth-card").forEach((card) => {
+    card.classList.add("ds-glass-shimmer");
+  });
+
+  // 3. Micro Spring pada tombol
+  document.querySelectorAll("button, .btn, .nav-item, .nav-center-btn").forEach((btn) => {
+    btn.classList.add("ds-micro-spring");
+  });
+}
+
+// Perbaikan bug tombol tema agar siklus Light (🌞) -> Dark (🌛) -> Otomatis (🌗) konsisten
+function perbaikiTombolTemaTahap3() {
+  const btn = document.getElementById("theme-toggle");
+  if (!btn) return;
+
+  const key = typeof THEME_STORAGE_KEY !== "undefined" ? THEME_STORAGE_KEY : "diary_stride_theme_mode";
+
+  const bacaMode = () => {
+    try {
+      return localStorage.getItem(key) || "system";
+    } catch (_) {
+      return "system";
+    }
+  };
+
+  const terapkanVisualMode = (mode) => {
+    const resolved = mode === "system"
+      ? (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")
+      : mode;
+
+    document.documentElement.setAttribute("data-theme", resolved);
+    document.documentElement.setAttribute("data-theme-mode", mode);
+    btn.textContent = mode === "light" ? "🌞" : mode === "dark" ? "🌛" : "🌗";
+    btn.setAttribute("title", mode === "light" ? "Tema: Light" : mode === "dark" ? "Tema: Dark" : "Tema: Otomatis");
+  };
+
+  const cloned = btn.cloneNode(true);
+  btn.parentNode.replaceChild(cloned, btn);
+
+  terapkanVisualMode(bacaMode());
+
+  cloned.addEventListener("click", (e) => {
+    e.preventDefault();
+    const cur = bacaMode();
+    const next = cur === "light" ? "dark" : cur === "dark" ? "system" : "light";
+    try {
+      localStorage.setItem(key, next);
+    } catch (_) {}
+    if (typeof applyThemeMode === "function") {
+      try { applyThemeMode(next, true); } catch (_) {}
+    }
+    terapkanVisualMode(next);
+  });
+
+  if (window.matchMedia) {
+    const mq = window.matchMedia("(prefers-color-scheme: dark)");
+    const onSystemChange = () => {
+      if (bacaMode() === "system") {
+        terapkanVisualMode("system");
+      }
+    };
+    if (typeof mq.addEventListener === "function") {
+      mq.addEventListener("change", onSystemChange);
+    } else if (typeof mq.addListener === "function") {
+      mq.addListener(onSystemChange);
+    }
+  }
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  pasangAnimasiTahap3();
+  perbaikiTombolTemaTahap3();
+});
