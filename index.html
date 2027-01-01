@@ -110,69 +110,7 @@
         <button type="button" id="demo-trial-btn" class="btn-outline-demo">
           Coba Dulu Tanpa Daftar
         </button>
-      
-            <div class="field-group" id="streak-icon-picker-group">
-              <label class="field-label">Ikon Streak</label>
-              <input type="hidden" id="dayone-streak-icon" value="api" />
-              <div class="streak-icon-picker" id="streak-icon-picker" role="group" aria-label="Pilih ikon streak">
-                <button type="button" class="streak-icon-opt active" data-icon-key="api" title="Api">
-                  <span class="streak-icon-visual" data-icon-visual="api">🔥</span>
-                  <span>Api</span>
-                </button>
-                <button type="button" class="streak-icon-opt" data-icon-key="bintang" title="Bintang">
-                  <span class="streak-icon-visual" data-icon-visual="bintang">⭐</span>
-                  <span>Bintang</span>
-                </button>
-                <button type="button" class="streak-icon-opt" data-icon-key="bulan" title="Bulan">
-                  <span class="streak-icon-visual" data-icon-visual="bulan">🌙</span>
-                  <span>Bulan</span>
-                </button>
-                <button type="button" class="streak-icon-opt" data-icon-key="petir" title="Petir">
-                  <span class="streak-icon-visual" data-icon-visual="petir">⚡</span>
-                  <span>Petir</span>
-                </button>
-                <button type="button" class="streak-icon-opt" data-icon-key="kristal" title="Kristal">
-                  <span class="streak-icon-visual" data-icon-visual="kristal">💎</span>
-                  <span>Kristal</span>
-                </button>
-                <button type="button" class="streak-icon-opt" data-icon-key="mahkota" title="Mahkota">
-                  <span class="streak-icon-visual" data-icon-visual="mahkota">👑</span>
-                  <span>Mahkota</span>
-                </button>
-              </div>
-              <p class="field-hint" id="ramadhan-status-hint" style="display:none;">⏸️ Puasa Ramadhan pause otomatis di luar bulan Ramadhan.</p>
-            </div>
-
-</form>
-
-      <form id="register-form" class="auth-form" novalidate>
-        <div class="field-group">
-          <label for="register-name">Nama Panggilan</label>
-          <input id="register-name" type="text" placeholder="Nama kamu" autocomplete="name" />
-        </div>
-        <div class="field-group">
-          <label for="register-email">Email</label>
-          <input id="register-email" type="email" placeholder="nama@email.com" autocomplete="email" />
-        </div>
-        <div class="field-group">
-          <label for="register-password">Kata Sandi</label>
-          <div class="password-input-wrap">
-            <input id="register-password" type="password" placeholder="Minimal 8 karakter" autocomplete="new-password" />
-            <button
-              type="button"
-              id="toggle-register-password"
-              class="eye-btn btn-press"
-              aria-label="Tampilkan atau sembunyikan kata sandi"
-              aria-pressed="false"
-            >
-              <svg class="eye-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
-                <circle cx="12" cy="12" r="3"></circle>
-              </svg>
-            </button>
-          </div>
-        </div>
-        <p id="register-feedback" class="feedback-msg" role="alert" aria-live="polite"></p>
+<p id="register-feedback" class="feedback-msg" role="alert" aria-live="polite"></p>
         <button type="submit" id="register-submit-btn" class="btn-primary btn-press">Buat Akun</button>
       </form>
     </div>
@@ -200,6 +138,8 @@
   </div>
 
   <div id="app-shell" class="app-shell hidden">
+    <div id="ds-event-particle-layer" class="ds-event-particle-layer" aria-hidden="true"></div>
+
     <header class="top-bar">
       <div class="top-bar-left">
         <img src="logo.jpg" alt="Logo Diary Stride" class="top-bar-logo" onerror="this.style.display='none'" />
@@ -523,7 +463,16 @@
             </div>
           </div>
 
-          <div id="ui-scale-selector" class="preference-row">
+          
+
+          <div id="twelve-monthly-themes-panel" class="preference-row">
+            <div>
+              <p class="account-label">12 Tema Bulanan Otomatis</p>
+              <p id="active-twelve-theme-label" class="account-subtext">Tema bulan aktif otomatis mengikuti bulan kalender & mode Terang/Gelap.</p>
+            </div>
+            <div id="twelve-theme-chips" class="twelve-theme-chips" aria-label="Daftar 12 Tema Bulanan"></div>
+          </div>
+<div id="ui-scale-selector" class="preference-row">
             <div>
               <p class="account-label">Ukuran Tampilan UI</p>
               <p class="account-subtext">🔍 Skala konten</p>
@@ -598,11 +547,75 @@
         </div>
         
         <div class="field-group" id="activity-rest-group">
-          <label for="activity-rest-per-week">Jumlah Hari Istirahat per Minggu (Minimal 3)</label>
-          <input id="activity-rest-per-week" type="number" min="3" max="6" step="1" value="3" />
-          <p class="field-hint">Minimal 3 hari istirahat per minggu (batas 3–6 hari).</p>
+          <label for="activity-rest-per-week">Jumlah Hari Istirahat per Minggu (1–3)</label>
+          <input id="activity-rest-per-week" type="number" min="1" max="3" step="1" value="1" inputmode="numeric" />
+          <p class="field-hint">Hanya angka 1, 2, atau 3 yang diizinkan.</p>
         </div>
-<p id="activity-feedback" class="feedback-msg" role="alert" aria-live="polite"></p>
+
+
+      
+            <div class="field-group" id="streak-icon-picker-group">
+              <label class="field-label">Ikon Streak</label>
+              <input type="hidden" id="dayone-streak-icon" value="api" />
+              <div class="streak-icon-picker" id="streak-icon-picker" role="group" aria-label="Pilih ikon streak">
+                <button type="button" class="streak-icon-opt active" data-icon-key="api" title="Api">
+                  <span class="streak-icon-visual" data-icon-visual="api">🔥</span>
+                  <span>Api</span>
+                </button>
+                <button type="button" class="streak-icon-opt" data-icon-key="bintang" title="Bintang">
+                  <span class="streak-icon-visual" data-icon-visual="bintang">⭐</span>
+                  <span>Bintang</span>
+                </button>
+                <button type="button" class="streak-icon-opt" data-icon-key="bulan" title="Bulan">
+                  <span class="streak-icon-visual" data-icon-visual="bulan">🌙</span>
+                  <span>Bulan</span>
+                </button>
+                <button type="button" class="streak-icon-opt" data-icon-key="petir" title="Petir">
+                  <span class="streak-icon-visual" data-icon-visual="petir">⚡</span>
+                  <span>Petir</span>
+                </button>
+                <button type="button" class="streak-icon-opt" data-icon-key="kristal" title="Kristal">
+                  <span class="streak-icon-visual" data-icon-visual="kristal">💎</span>
+                  <span>Kristal</span>
+                </button>
+                <button type="button" class="streak-icon-opt" data-icon-key="mahkota" title="Mahkota">
+                  <span class="streak-icon-visual" data-icon-visual="mahkota">👑</span>
+                  <span>Mahkota</span>
+                </button>
+              </div>
+              <p class="field-hint" id="ramadhan-status-hint" style="display:none;">⏸️ Puasa Ramadhan pause otomatis di luar bulan Ramadhan.</p>
+            </div>
+
+</form>
+
+      <form id="register-form" class="auth-form" novalidate>
+        <div class="field-group">
+          <label for="register-name">Nama Panggilan</label>
+          <input id="register-name" type="text" placeholder="Nama kamu" autocomplete="name" />
+        </div>
+        <div class="field-group">
+          <label for="register-email">Email</label>
+          <input id="register-email" type="email" placeholder="nama@email.com" autocomplete="email" />
+        </div>
+        <div class="field-group">
+          <label for="register-password">Kata Sandi</label>
+          <div class="password-input-wrap">
+            <input id="register-password" type="password" placeholder="Minimal 8 karakter" autocomplete="new-password" />
+            <button
+              type="button"
+              id="toggle-register-password"
+              class="eye-btn btn-press"
+              aria-label="Tampilkan atau sembunyikan kata sandi"
+              aria-pressed="false"
+            >
+              <svg class="eye-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+              </svg>
+            </button>
+          </div>
+        </div>
+        <p id="activity-feedback" class="feedback-msg" role="alert" aria-live="polite"></p>
         <button type="submit" id="save-activity-btn" class="btn-primary btn-press">Simpan Aktivitas</button>
       </form>
     </div>

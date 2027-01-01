@@ -2594,7 +2594,7 @@ async function setHariIstirahatHariIni(item) {
   if (!currentUser || !item?.id) return;
   const hariIni = getTanggalLokalHariIni();
   const restSet = dayOneRestMap[item.id] || new Set();
-  const quotaMax = Math.max(3, Math.min(6, Number(item.istirahatPerMinggu ?? 3) || 3));
+  const quotaMax = normalizeRestDays123(item.istirahatPerMinggu ?? 1);
   const weekKeys = getMingguRange(hariIni);
   const usedThisWeek = weekKeys.filter((k) => restSet.has(k)).length;
 
@@ -2642,7 +2642,7 @@ async function setHariIstirahatHariIni(item) {
 const _origAddActivityHandler = null;
 addActivityForm?.addEventListener("submit", () => {
   const modeVal = activityModeSelect?.value || "umum";
-  const restVal = Math.max(3, Math.min(6, Number(activityRestInput?.value ?? 3) || 3));
+  const restVal = normalizeRestDays123(activityRestInput?.value ?? 1);
   window.__pendingDayOneRestMeta = {
     mode: modeVal,
     istirahatPerMinggu: restVal,
@@ -2656,7 +2656,7 @@ function enhanceDayOneCardWithRestUI(card, item) {
   const hariIni = getTanggalLokalHariIni();
   const modeKey = item.mode || "umum";
   const modeLabel = DAYONE_MODE_LABELS[modeKey] || "Umum";
-  const quotaMax = Math.max(3, Math.min(6, Number(item.istirahatPerMinggu ?? 3) || 3));
+  const quotaMax = normalizeRestDays123(item.istirahatPerMinggu ?? 1);
   const tanggalMulai = item.tanggalMulai || item.streakStartDate || hariIni;
 
   const restSet = dayOneRestMap[item.id] || new Set();
@@ -3250,22 +3250,198 @@ terapkanTemaBulananOtomatis();
 pastikanKalenderMuncul();
 
 
-// Pastikan input jumlah hari istirahat per minggu minimal 3
-(function enforceMinThreeRestDaysPerWeek() {
-  const syncMinThree = () => {
+
+
+
+function normalizeRestDays123(rawVal) {
+  const cleaned = String(rawVal ?? "").replace(/[^0-9]/g, "");
+  if (!cleaned) return 1;
+  // Jika mengetik lebih dari 1 digit atau nilai di luar 1..3, ambil digit valid 1..3 atau kembalikan ke 1..3
+  const num = Number(cleaned);
+  if (num === 1 || num === 2 || num === 3) return num;
+  // Jika mengetik misalnya "12" atau "23" atau "30" atau "88888888"
+  const lastDigit = Number(cleaned.slice(-1));
+  if (lastDigit === 1 || lastDigit === 2 || lastDigit === 3) return lastDigit;
+  return 3;
+}
+
+(function enforceStrictRestDays123() {
+  const syncInput123 = () => {
     const inp = document.getElementById("activity-rest-per-week");
     if (!inp) return;
-    inp.min = "3";
-    const num = Number(inp.value);
-    if (!inp.value || Number.isNaN(num) || num < 3) {
-      inp.value = "3";
+    inp.min = "1";
+    inp.max = "3";
+    const norm = normalizeRestDays123(inp.value);
+    if (String(inp.value) !== String(norm)) {
+      inp.value = String(norm);
     }
   };
-  document.addEventListener("DOMContentLoaded", syncMinThree);
-  document.addEventListener("change", (e) => {
+
+  document.addEventListener("DOMContentLoaded", syncInput123);
+  document.addEventListener("input", (e) => {
     if (e.target && e.target.id === "activity-rest-per-week") {
-      syncMinThree();
+      syncInput123();
     }
   });
-  syncMinThree();
+  document.addEventListener("change", (e) => {
+    if (e.target && e.target.id === "activity-rest-per-week") {
+      syncInput123();
+    }
+  });
+  syncInput123();
 })();
+
+
+// =========================================================================
+// TAHAP 5: TEMA KHUSUS EVENT OTOMATIS & PARTIKEL RINGAN
+// =========================================================================
+
+function deteksiEventAktif(dateObj = new Date()) {
+  const m = dateObj.getMonth() + 1; // 1..12
+  const d = dateObj.getDate();
+
+  // Cek Ramadhan via kalender Hijriah jika tersedia
+  try {
+    const hMonth = Number(new Intl.DateTimeFormat("en-TN-u-ca-islamic-umalqura", { month: "numeric" }).format(dateObj));
+    if (hMonth === 9) {
+      return {
+        key: "ramadhan",
+        label: "🌙 Event Ramadhan",
+        particles: ["🌙", "✨", "⭐", " lantern".trim()]
+      };
+    }
+  } catch (_) {}
+
+  if (m === 1 && d <= 7) {
+    return {
+      key: "tahun-baru",
+      label: "✨ Awal Tahun Baru",
+      particles: ["✨", "🎉", "⭐", "🌟"]
+    };
+  }
+
+  if (m === 8 && d >= 14 && d <= 20) {
+    return {
+      key: "kemerdekaan",
+      label: "🇮🇩 Pekan Kemerdekaan",
+      particles: ["✨", "⭐", "🔴", "⚪"]
+    };
+  }
+
+  return {
+    key: "standar",
+    label: "",
+    particles: ["✨", "·", "✦"]
+  };
+}
+
+function renderPartikelEventRingan() {
+  const layer = document.getElementById("ds-event-particle-layer");
+  if (!layer) return;
+
+  const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const eventInfo = deteksiEventAktif(new Date());
+  document.documentElement.setAttribute("data-event-theme", eventInfo.key);
+
+  layer.innerHTML = "";
+  if (reduced) return;
+
+  // Batasi maksimal 10 partikel agar performa tetap ringan di HP & WebView
+  const count = 10;
+  for (let i = 0; i < count; i++) {
+    const glyph = eventInfo.particles[i % eventInfo.particles.length] || "✨";
+    const span = document.createElement("span");
+    span.className = "ds-particle-item";
+    span.textContent = glyph;
+    const leftPct = ((i * 10 + 5) % 94) + 2;
+    const dxPx = (i % 2 === 0 ? 1 : -1) * (10 + (i % 4) * 6);
+    const durSec = 9 + (i % 5) * 2;
+    const delaySec = -(i * 1.4);
+    const sizePx = 12 + (i % 3) * 3;
+
+    span.style.setProperty("--px", `${leftPct}%`);
+    span.style.setProperty("--dx", `${dxPx}px`);
+    span.style.setProperty("--pdur", `${durSec}s`);
+    span.style.setProperty("--pdelay", `${delaySec}s`);
+    span.style.setProperty("--psize", `${sizePx}px`);
+
+    layer.appendChild(span);
+  }
+}
+
+document.addEventListener("DOMContentLoaded", renderPartikelEventRingan);
+renderPartikelEventRingan();
+
+
+// Sinkronkan pilihan ikon streak ke kolom #activity-icon di form Tambah Aktivitas Day One
+(function syncStreakIconToActivityInput() {
+  const iconEmojiByKey = {
+    api: "🔥",
+    bintang: "⭐",
+    bulan: "🌙",
+    petir: "⚡",
+    kristal: "💎",
+    mahkota: "👑"
+  };
+
+  const applyIconKey = (key) => {
+    const k = iconEmojiByKey[key] ? key : "api";
+    const hidden = document.getElementById("dayone-streak-icon");
+    if (hidden) hidden.value = k;
+    const actIcon = document.getElementById("activity-icon");
+    if (actIcon) actIcon.value = iconEmojiByKey[k];
+    document.querySelectorAll("#streak-icon-picker .streak-icon-opt").forEach((btn) => {
+      btn.classList.toggle("active", btn.getAttribute("data-icon-key") === k);
+    });
+  };
+
+  document.addEventListener("click", (e) => {
+    const opt = e.target && e.target.closest ? e.target.closest("#streak-icon-picker .streak-icon-opt") : null;
+    if (opt) {
+      applyIconKey(opt.getAttribute("data-icon-key") || "api");
+    }
+  });
+
+  document.addEventListener("DOMContentLoaded", () => {
+    const hiddenVal = document.getElementById("dayone-streak-icon")?.value || "api";
+    applyIconKey(hiddenVal);
+  });
+})();
+
+// Render daftar 12 tema bulanan (mode aktif: Light/Dark) agar mudah dicek & preview
+function renderTwelveMonthlyThemesList() {
+  const wrap = document.getElementById("twelve-theme-chips");
+  const labelEl = document.getElementById("active-twelve-theme-label");
+  if (!wrap || typeof MONTHLY_THEMES_LIGHT === "undefined" || typeof MONTHLY_THEMES_DARK === "undefined") return;
+
+  const now = new Date();
+  const activeMonth = now.getMonth() + 1;
+  const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+  const dict = isDark ? MONTHLY_THEMES_DARK : MONTHLY_THEMES_LIGHT;
+
+  if (labelEl && dict[activeMonth]) {
+    labelEl.textContent = `Bulan ini (${isDark ? "Dark" : "Light"}): ${dict[activeMonth].name}`;
+  }
+
+  wrap.innerHTML = "";
+  for (let m = 1; m <= 12; m++) {
+    const t = dict[m];
+    if (!t) continue;
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "twelve-theme-chip" + (m === activeMonth ? " is-current-month" : "");
+    btn.innerHTML = `<span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${t.primary};margin-right:6px;vertical-align:middle;"></span>${t.name}`;
+    btn.addEventListener("click", () => {
+      document.documentElement.setAttribute("data-month-theme", String(m));
+      document.documentElement.style.setProperty("--month-primary", t.primary);
+      document.documentElement.style.setProperty("--month-secondary", t.secondary);
+      document.documentElement.style.setProperty("--month-accent", t.accent);
+      document.documentElement.style.setProperty("--month-surface", t.surface);
+      if (labelEl) labelEl.textContent = `Preview (${isDark ? "Dark" : "Light"}): ${t.name}`;
+    });
+    wrap.appendChild(btn);
+  }
+}
+
+document.addEventListener("DOMContentLoaded", renderTwelveMonthlyThemesList);
+setTimeout(renderTwelveMonthlyThemesList, 80);

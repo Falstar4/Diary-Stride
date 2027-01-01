@@ -2360,3 +2360,108 @@ textarea:focus-visible,
 }
 
 }
+
+
+/* === TAHAP 5: TEMA KHUSUS EVENT & PARTIKEL RINGAN === */
+.ds-event-particle-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  overflow: hidden;
+}
+
+.ds-event-badge-banner {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  background: var(--bg-accent-soft);
+  color: var(--color-primary-strong);
+  border: 1px solid var(--border-subtle);
+}
+
+@keyframes dsParticleFloat {
+  0% {
+    transform: translate3d(0, 0, 0) scale(0.9);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.75;
+  }
+  80% {
+    opacity: 0.75;
+  }
+  100% {
+    transform: translate3d(var(--dx, 12px), -110vh, 0) scale(1.05);
+    opacity: 0;
+  }
+}
+
+.ds-particle-item {
+  position: absolute;
+  bottom: -24px;
+  left: var(--px, 50%);
+  font-size: var(--psize, 14px);
+  pointer-events: none;
+  opacity: 0;
+  transform: translate3d(0, 0, 0);
+  animation: dsParticleFloat var(--pdur, 11s) linear var(--pdelay, 0s) infinite;
+  will-change: transform, opacity;
+}
+
+/* Tema khusus event aktif */
+:root[data-event-theme="ramadhan"] {
+  --month-primary: #059669;
+  --month-secondary: #d1fae5;
+  --month-accent: #34d399;
+}
+
+:root[data-event-theme="tahun-baru"] {
+  --month-primary: #4f46e5;
+  --month-secondary: #e0e7ff;
+  --month-accent: #818cf8;
+}
+
+:root[data-event-theme="kemerdekaan"] {
+  --month-primary: #dc2626;
+  --month-secondary: #fee2e2;
+  --month-accent: #f87171;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ds-particle-item {
+    display: none;
+    animation: none;
+  }
+}
+
+
+/* === PERAPIAN IKON STREAK DI MODAL & PANEL 12 TEMA BULANAN === */
+.twelve-theme-chips {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.twelve-theme-chip {
+  text-align: left;
+  padding: 6px 8px;
+  border-radius: 10px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-page);
+  color: var(--text-main);
+  cursor: pointer;
+}
+
+.twelve-theme-chip.is-current-month {
+  border-color: var(--color-primary-strong);
+  background: var(--bg-accent-soft);
+  font-weight: 700;
+}
