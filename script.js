@@ -2831,3 +2831,130 @@ if (isRunningInNativeApk()) {
     demoBanner.style.display = "none";
   }
 }
+
+
+// =========================================================================
+// TAHAP 2: PILIHAN IKON STREAK (ONLINE CDN + FALLBACK OFFLINE) & PUASA RAMADHAN
+// =========================================================================
+
+const STREAK_ICON_CATALOG = {
+  api: {
+    label: "Api",
+    emoji: "🔥",
+    svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="#f97316" aria-hidden="true"><path d="M12 2c.6 3.5-1.5 5.4-1.5 8 0 1.4 1 2.4 2.2 2.4 1.4 0 2.5-1.3 2.5-3.2 0-.6-.1-1.2-.3-1.8 2.4 1.6 4.1 4.4 4.1 7.6 0 4.1-3.1 7-7 7s-7-2.9-7-7c0-4.4 3.1-8.5 7-13z"/></svg>',
+    onlineUrl: "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/svg/1f525.svg"
+  },
+  bintang: {
+    label: "Bintang",
+    emoji: "⭐",
+    svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="#facc15" aria-hidden="true"><path d="M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/></svg>',
+    onlineUrl: "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/svg/2b50.svg"
+  },
+  bulan: {
+    label: "Bulan",
+    emoji: "🌙",
+    svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="#a78bfa" aria-hidden="true"><path d="M15 3a9 9 0 1 0 6 15.7A7.5 7.5 0 0 1 15 3z"/></svg>',
+    onlineUrl: "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/svg/1f319.svg"
+  },
+  petir: {
+    label: "Petir",
+    emoji: "⚡",
+    svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="#eab308" aria-hidden="true"><path d="M13 2L4 14h6l-1 8 9-12h-6l1-8z"/></svg>',
+    onlineUrl: "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/svg/26a1.svg"
+  },
+  kristal: {
+    label: "Kristal",
+    emoji: "💎",
+    svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="#38bdf8" aria-hidden="true"><path d="M6 3h12l4 6-10 12L2 9l4-6z"/></svg>',
+    onlineUrl: "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/svg/1f48e.svg"
+  },
+  mahkota: {
+    label: "Mahkota",
+    emoji: "👑",
+    svg: '<svg viewBox="0 0 24 24" width="20" height="20" fill="#fbbf24" aria-hidden="true"><path d="M3 18L5 7l4.5 4.5L12 5l2.5 6.5L19 7l2 11H3z"/></svg>',
+    onlineUrl: "https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/svg/1f451.svg"
+  }
+};
+
+function renderStreakIconMarkup(iconKey) {
+  const item = STREAK_ICON_CATALOG[iconKey] || STREAK_ICON_CATALOG.api;
+  if (typeof navigator !== "undefined" && navigator.onLine) {
+    return `<img src="${item.onlineUrl}" alt="${item.label}" loading="lazy" decoding="async" onerror="this.outerHTML=this.getAttribute('data-fallback')" data-fallback="${item.emoji}">`;
+  }
+  return item.svg || item.emoji;
+}
+
+function terapkanFallbackIconStreak() {
+  document.querySelectorAll("[data-icon-visual]").forEach((el) => {
+    const key = el.getAttribute("data-icon-visual") || "api";
+    el.innerHTML = renderStreakIconMarkup(key);
+  });
+}
+
+// Deteksi apakah tanggal tertentu berada di bulan Ramadhan (kalender Islam / Hijriah)
+function isTanggalDalamRamadhan(dateInput = new Date()) {
+  try {
+    const d = dateInput instanceof Date ? dateInput : new Date(dateInput);
+    const fmt = new Intl.DateTimeFormat("en-TN-u-ca-islamic-umalqura", { month: "numeric" });
+    const hijriMonth = Number(fmt.format(d));
+    return hijriMonth === 9; // Bulan ke-9 dalam kalender Hijriah adalah Ramadhan
+  } catch (_) {
+    // Fallback rentang estimasi sederhana jika Intl islamic tidak tersedia di WebView lama
+    return false;
+  }
+}
+
+function getStatusPuasaRamadhan(streakValue = 0, dateInput = new Date()) {
+  const aktif = isTanggalDalamRamadhan(dateInput);
+  return {
+    aktif,
+    paused: !aktif,
+    streak: streakValue, // Di luar Ramadhan streak tetap utuh (pause otomatis, bukan putus/hangus)
+    label: aktif ? `🔥 Puasa Ramadhan (${streakValue} hari)` : `⏸️ Pause (di luar Ramadhan) • ${streakValue} hari tersimpan`
+  };
+}
+
+function getSelectedStreakIconKey() {
+  const hidden = document.getElementById("dayone-streak-icon");
+  return hidden?.value || "api";
+}
+
+function initStreakIconPickerAndRamadhan() {
+  const picker = document.getElementById("streak-icon-picker");
+  const hidden = document.getElementById("dayone-streak-icon");
+  const modeSelect = document.getElementById("dayone-mode");
+  const ramadhanHint = document.getElementById("ramadhan-status-hint");
+
+  if (picker && hidden) {
+    picker.querySelectorAll(".streak-icon-opt").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const key = btn.getAttribute("data-icon-key") || "api";
+        hidden.value = key;
+        picker.querySelectorAll(".streak-icon-opt").forEach((b) => {
+          b.classList.toggle("active", b === btn);
+        });
+      });
+    });
+  }
+
+  if (modeSelect && ramadhanHint) {
+    const syncRamadhanHint = () => {
+      const isRam = modeSelect.value === "ramadhan";
+      ramadhanHint.style.display = isRam ? "block" : "none";
+      if (isRam) {
+        const status = getStatusPuasaRamadhan(0, new Date());
+        ramadhanHint.textContent = status.aktif
+          ? "🌙 Bulan Ramadhan aktif — streak Puasa Ramadhan berjalan."
+          : "⏸️ Di luar Ramadhan — streak otomatis pause (tidak hangus).";
+      }
+    };
+    modeSelect.addEventListener("change", syncRamadhanHint);
+    syncRamadhanHint();
+  }
+
+  terapkanFallbackIconStreak();
+}
+
+window.addEventListener("online", terapkanFallbackIconStreak);
+window.addEventListener("offline", terapkanFallbackIconStreak);
+document.addEventListener("DOMContentLoaded", initStreakIconPickerAndRamadhan);

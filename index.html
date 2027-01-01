@@ -112,7 +112,40 @@
         <button type="button" id="demo-trial-btn" class="btn-outline-demo">
           Coba Dulu Tanpa Daftar
         </button>
-      </form>
+      
+            <div class="field-group" id="streak-icon-picker-group">
+              <label class="field-label">Ikon Streak</label>
+              <input type="hidden" id="dayone-streak-icon" value="api" />
+              <div class="streak-icon-picker" id="streak-icon-picker" role="group" aria-label="Pilih ikon streak">
+                <button type="button" class="streak-icon-opt active" data-icon-key="api" title="Api">
+                  <span class="streak-icon-visual" data-icon-visual="api">🔥</span>
+                  <span>Api</span>
+                </button>
+                <button type="button" class="streak-icon-opt" data-icon-key="bintang" title="Bintang">
+                  <span class="streak-icon-visual" data-icon-visual="bintang">⭐</span>
+                  <span>Bintang</span>
+                </button>
+                <button type="button" class="streak-icon-opt" data-icon-key="bulan" title="Bulan">
+                  <span class="streak-icon-visual" data-icon-visual="bulan">🌙</span>
+                  <span>Bulan</span>
+                </button>
+                <button type="button" class="streak-icon-opt" data-icon-key="petir" title="Petir">
+                  <span class="streak-icon-visual" data-icon-visual="petir">⚡</span>
+                  <span>Petir</span>
+                </button>
+                <button type="button" class="streak-icon-opt" data-icon-key="kristal" title="Kristal">
+                  <span class="streak-icon-visual" data-icon-visual="kristal">💎</span>
+                  <span>Kristal</span>
+                </button>
+                <button type="button" class="streak-icon-opt" data-icon-key="mahkota" title="Mahkota">
+                  <span class="streak-icon-visual" data-icon-visual="mahkota">👑</span>
+                  <span>Mahkota</span>
+                </button>
+              </div>
+              <p class="field-hint" id="ramadhan-status-hint" style="display:none;">⏸️ Puasa Ramadhan pause otomatis di luar bulan Ramadhan.</p>
+            </div>
+
+</form>
 
       <form id="register-form" class="auth-form" novalidate>
         <div class="field-group">
