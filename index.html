@@ -69,7 +69,7 @@
           <img src="logo.jpg" alt="Logo Diary Stride" class="brand-logo-img" onerror="this.style.display='none'" />
           <h1 class="app-title">Diary Stride</h1>
         </div>
-        <p class="app-subtitle">Jurnal harian jujur &amp; tantangan streak Day One.</p>
+        <p class="app-subtitle">📓 Jurnal &amp; Day One</p>
       </div>
 
       <div class="auth-tabs" role="tablist">
@@ -160,7 +160,7 @@
   <!-- Area Utama Aplikasi -->
   <div id="demo-trial-banner" class="demo-trial-banner hidden" role="status" aria-live="polite">
     <span class="demo-trial-text">
-      Mode uji coba — data tidak disimpan. Daftar untuk menyimpan datamu.
+      🧪 Mode Uji Coba (Lokal)
     </span>
     <div class="demo-trial-actions">
       <button type="button" id="demo-register-btn" class="demo-banner-cta">Daftar</button>
@@ -233,7 +233,7 @@
               id="journal-content"
               class="journal-textarea"
               rows="5"
-              placeholder="Ceritakan harimu di sini... Hanya hari ini yang bisa ditulis dan diedit."
+              placeholder="Tulis diary hari ini..."
             ></textarea>
             <div class="journal-actions">
               <p id="journal-feedback" class="feedback-msg" role="alert" aria-live="polite"></p>
@@ -273,16 +273,6 @@
 
       <!-- Bagian 2: Daftar Day One -->
       <section id="view-daftar-day-one" class="view-section" aria-label="Daftar Day One">
-        <div class="weekly-mood-card" aria-label="Grafik mood mingguan">
-          <div class="weekly-mood-header">
-            <div>
-              <p class="today-label">Ringkasan 7 Hari</p>
-              <h3 class="weekly-mood-title">Mood Weekly</h3>
-            </div>
-            <span id="weekly-mood-avg" class="status-badge">-</span>
-          </div>
-          <div id="weekly-mood-chart" class="weekly-mood-chart"></div>
-        </div>
 
         <div class="section-top-note">
           <p class="today-label">Tantangan Aktif</p>
@@ -367,22 +357,6 @@
               </svg>
             </button>
           </div>
-
-          <div class="secret-row">
-            <span id="account-uid" class="account-uid">UID: -</span>
-            <button
-              type="button"
-              id="toggle-account-uid"
-              class="eye-btn btn-press"
-              aria-label="Tampilkan atau sembunyikan UID"
-              aria-pressed="false"
-            >
-              <svg class="eye-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
-                <circle cx="12" cy="12" r="3"></circle>
-              </svg>
-            </button>
-          </div>
         </div>
 
         <div class="stats-grid" aria-label="Ringkasan Aktivitas">
@@ -458,7 +432,7 @@
             <div id="google-password-unlinked-panel">
               <p class="account-label">Keamanan Masuk</p>
               <p class="account-subtext">
-                Akunmu masuk lewat Google dan belum punya kata sandi email. Buat kata sandi minimal 8 karakter agar bisa masuk juga pakai email + kata sandi.
+                🔐 Kata sandi email (min. 8 karakter)
               </p>
               <div class="field-group">
                 <label for="link-new-password-input">Kata Sandi Baru</label>
@@ -509,7 +483,7 @@
                     <div id="ui-scale-selector" class="preference-row">
             <div>
               <p class="account-label">Ukuran Tampilan UI</p>
-              <p class="account-subtext">Atur ukuran elemen konten (navigasi bawah tetap).</p>
+              <p class="account-subtext">🔍 Skala konten</p>
             </div>
             <div class="ui-scale-btn-group" role="group" aria-label="Ukuran UI">
               <button type="button" class="ui-scale-btn" data-ui-scale="kecil">Kecil</button>

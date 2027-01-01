@@ -617,33 +617,6 @@ body {
 }
 
 /* Grafik Mood Weekly Minimalis di Daftar Day One */
-.weekly-mood-card {
-  background-color: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-  border-radius: 18px;
-  padding: 16px;
-  margin-bottom: 16px;
-}
-
-.weekly-mood-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 14px;
-}
-
-.weekly-mood-title {
-  font-size: 1.02rem;
-}
-
-.weekly-mood-chart {
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  gap: 8px;
-  align-items: end;
-}
-
 .mood-bar-col {
   display: flex;
   flex-direction: column;
@@ -959,13 +932,6 @@ body {
 }
 
 .account-email,
-.account-uid {
-  color: var(--text-muted);
-  font-size: 0.92rem;
-  word-break: break-all;
-  min-width: 0;
-}
-
 .account-card .btn-secondary {
   margin-top: 8px;
 }

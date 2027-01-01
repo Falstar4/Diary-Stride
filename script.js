@@ -43,7 +43,6 @@ const registerFeedback = document.getElementById("register-feedback");
 
 const accountName = document.getElementById("account-name");
 const accountEmail = document.getElementById("account-email");
-const accountUid = document.getElementById("account-uid");
 const editNameBtn = document.getElementById("edit-name-btn");
 const editNameForm = document.getElementById("edit-name-form");
 const accountNameInput = document.getElementById("account-name-input");
@@ -59,7 +58,6 @@ const accountPasswordFeedback = document.getElementById("account-password-feedba
 const passwordLinkStatusDesc = document.getElementById("password-link-status-desc");
 const accountSecurityFeedback = document.getElementById("account-security-feedback");
 const toggleAccountEmailBtn = document.getElementById("toggle-account-email");
-const toggleAccountUidBtn = document.getElementById("toggle-account-uid");
 const logoutBtn = document.getElementById("logout-btn");
 const statDiaryCount = document.getElementById("stat-diary-count");
 const statDayoneCount = document.getElementById("stat-dayone-count");
@@ -98,8 +96,6 @@ const journalForm = document.getElementById("journal-form");
 const journalContent = document.getElementById("journal-content");
 const journalFeedback = document.getElementById("journal-feedback");
 const moodChoiceBtns = document.querySelectorAll(".mood-choice-btn");
-const weeklyMoodChart = document.getElementById("weekly-mood-chart");
-const weeklyMoodAvg = document.getElementById("weekly-mood-avg");
 const prevMonthBtn = document.getElementById("prev-month-btn");
 const nextMonthBtn = document.getElementById("next-month-btn");
 const calendarMonthLabel = document.getElementById("calendar-month-label");
@@ -545,7 +541,6 @@ function renderAccountSecrets() {
     accountEmail.textContent = isAccountEmailVisible ? realEmail : maskEmail(realEmail);
   }
   if (accountUid) {
-    accountUid.textContent = isAccountUidVisible ? `UID: ${realUid}` : maskUid(realUid);
   }
   setEyeButtonState(toggleAccountEmailBtn, isAccountEmailVisible);
   setEyeButtonState(toggleAccountUidBtn, isAccountUidVisible);
@@ -556,10 +551,7 @@ toggleAccountEmailBtn?.addEventListener("click", () => {
   renderAccountSecrets();
 });
 
-toggleAccountUidBtn?.addEventListener("click", () => {
-  isAccountUidVisible = !isAccountUidVisible;
-  renderAccountSecrets();
-});
+
 
 editNameBtn?.addEventListener("click", () => {
   if (!currentUser) return;
@@ -923,43 +915,7 @@ moodChoiceBtns.forEach((btn) => {
   });
 });
 
-function renderWeeklyMoodChart() {
-  if (!weeklyMoodChart) return;
-  weeklyMoodChart.innerHTML = "";
 
-  const scores = [];
-  for (let offset = 6; offset >= 0; offset--) {
-    const dt = new Date(todayDate);
-    dt.setDate(dt.getDate() - offset);
-    const key = toDateKey(dt);
-    const moodVal = Number(journalsMap[key]?.mood) || 0;
-    const dayShort = dt.toLocaleDateString("id-ID", { weekday: "short" });
-    if (moodVal >= 1 && moodVal <= 5) scores.push(moodVal);
-
-    const heightPct = moodVal >= 1 && moodVal <= 5 ? Math.round((moodVal / 5) * 100) : 0;
-    const emoji = MOOD_EMOJIS[moodVal] || "·";
-
-    const col = document.createElement("div");
-    col.className = "mood-bar-col";
-    col.innerHTML = `
-      <span class="mood-bar-emoji" aria-hidden="true">${emoji}</span>
-      <div class="mood-bar-track">
-        <div class="mood-bar-fill ${heightPct === 0 ? "empty" : ""}" style="height: ${heightPct}%;"></div>
-      </div>
-      <span class="mood-bar-day">${escapeHtml(dayShort)}</span>
-    `;
-    weeklyMoodChart.appendChild(col);
-  }
-
-  if (weeklyMoodAvg) {
-    if (scores.length === 0) {
-      weeklyMoodAvg.textContent = "Belum ada data";
-    } else {
-      const avg = (scores.reduce((a, b) => a + b, 0) / scores.length).toFixed(1);
-      weeklyMoodAvg.textContent = `Rata-rata ${avg}/5`;
-    }
-  }
-}
 
 function exportDiaryToPDF() {
   const entries = Object.keys(journalsMap)
@@ -1169,7 +1125,6 @@ async function loadAllUserData() {
   setSelectedMood(journalsMap[todayKey]?.mood || null);
   renderCalendar();
   renderJournalList();
-  renderWeeklyMoodChart();
   renderDayOneList();
   renderArchiveList();
   updateStatsSummary();
@@ -1579,7 +1534,6 @@ postSaveRemoveBtn?.addEventListener("click", async () => {
   journalFeedback.textContent = "";
   renderCalendar();
   renderJournalList();
-  renderWeeklyMoodChart();
   updateStatsSummary();
   updateReminderUI();
   showToast("Diary hari ini dihapus");
@@ -1624,7 +1578,6 @@ journalForm.addEventListener("submit", async (e) => {
   setPostSaveActionsVisible(true);
   renderCalendar();
   renderJournalList();
-  renderWeeklyMoodChart();
   updateStatsSummary();
   updateReminderUI();
   showToast("Diary hari ini tersimpan!");
@@ -2316,7 +2269,6 @@ function masukModeUjiCoba() {
   }
   if (typeof renderCalendar === "function") renderCalendar();
   if (typeof renderJournalList === "function") renderJournalList();
-  if (typeof renderWeeklyMoodChart === "function") renderWeeklyMoodChart();
   if (typeof updateStatsSummary === "function") updateStatsSummary();
   renderStatusDiaryHariIni();
 }
@@ -2846,3 +2798,36 @@ document.addEventListener("DOMContentLoaded", () => {
   } catch (_) {}
   terapkanUkuranUI(savedScale);
 });
+
+
+// =========================================================================
+// ATURAN APK: MODE UJI COBA HANYA BERLAKU DI WEB, TIDAK BERLAKU DI APK
+// =========================================================================
+function isRunningInNativeApk() {
+  try {
+    const cap = window.Capacitor;
+    if (cap && typeof cap.isNativePlatform === "function" && cap.isNativePlatform()) {
+      return true;
+    }
+    if (cap && cap.getPlatform && cap.getPlatform() === "android") {
+      return true;
+    }
+  } catch (_) {}
+  return false;
+}
+
+if (isRunningInNativeApk()) {
+  if (typeof isDemoMode !== "undefined") {
+    isDemoMode = false;
+  }
+  const demoBtn = document.getElementById("demo-trial-btn");
+  if (demoBtn) {
+    demoBtn.style.display = "none";
+    demoBtn.setAttribute("disabled", "true");
+  }
+  const demoBanner = document.getElementById("demo-trial-banner");
+  if (demoBanner) {
+    demoBanner.classList.add("hidden");
+    demoBanner.style.display = "none";
+  }
+}
