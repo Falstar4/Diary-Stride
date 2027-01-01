@@ -2407,3 +2407,14 @@ textarea:focus-visible,
   background-color: var(--month-surface);
   border-color: var(--month-accent);
 }
+
+
+/* === PERBAIKAN OVERLAY TERTUTUP TIDAK MENGHALANGI KLIK NAVIGASI === */
+.modal-backdrop.hidden,
+.skeleton-screen.hidden,
+.progress-ring-screen.hidden,
+.not-found-screen.hidden,
+.overlay.hidden {
+  display: none !important;
+  pointer-events: none !important;
+}

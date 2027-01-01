@@ -1889,10 +1889,21 @@ navItems.forEach((btn) => {
     btn.classList.add("active");
 
     viewSections.forEach((sec) => sec.classList.remove("active"));
-    const targetSec = document.getElementById(targetId);
-    if (targetSec) targetSec.classList.add("active");
+    const targetSec = targetId ? document.getElementById(targetId) : null;
+    if (targetSec) {
+      targetSec.classList.add("active");
+      targetSec.querySelectorAll(".ds-fade-up").forEach((el) => {
+        el.classList.add("is-visible");
+      });
+    }
 
-    if (titleText) pageTitle.textContent = titleText;
+    if (titleText && pageTitle) {
+      pageTitle.textContent = titleText;
+    }
+
+    if (targetId === "view-hari-ini" && typeof pastikanKalenderMuncul === "function") {
+      setTimeout(pastikanKalenderMuncul, 30);
+    }
   });
 });
 
@@ -3173,11 +3184,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
 window.addEventListener("load", pastikanKalenderMuncul);
 
-document.querySelectorAll(".nav-item").forEach((navBtn) => {
-  navBtn.addEventListener("click", () => {
-    setTimeout(pastikanKalenderMuncul, 60);
-  });
-});
+// Listener duplikat .nav-item dihapus; digabung ke handler utama navItems
 
 // -------------------------------------------------------------------------
 // TAHAP 4: SISTEM TEMA BULANAN (12 TEMA DARK + 12 TEMA LIGHT OTOMATIS)
