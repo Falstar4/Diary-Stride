@@ -2341,3 +2341,69 @@ textarea:focus-visible,
     animation: none;
   }
 }
+
+
+/* === PENYESUAIAN SLOGAN ATAS, HAPUS TOMBOL TEMA POJOK KANAN, & KALENDER === */
+.top-center-slogan {
+  position: relative;
+  z-index: 12;
+  width: 100%;
+  text-align: center;
+  padding: 6px 12px 2px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.account-theme-btn-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.account-theme-btn {
+  padding: 6px 10px;
+  border-radius: 10px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.account-theme-btn.active {
+  background: #7c3aed;
+  color: #ffffff;
+  border-color: #6d28d9;
+}
+
+/* Pastikan kalender dan isinya selalu tampil jelas saat halaman/tab aktif */
+#journal-grid-view,
+#calendar-grid,
+.calendar-grid,
+.cal-cell {
+  opacity: 1;
+}
+
+.view-section.active .ds-fade-up {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+
+/* === TAHAP 4: SISTEM TEMA BULANAN OTOMATIS (12 DARK + 12 LIGHT) === */
+:root {
+  --month-primary: #2563eb;
+  --month-secondary: #dbeafe;
+  --month-accent: #60a5fa;
+  --month-surface: rgba(255, 255, 255, 0.82);
+}
+
+.card,
+.journal-panel,
+.dayone-card,
+.archive-card,
+.account-card,
+.stat-card {
+  background-color: var(--month-surface);
+  border-color: var(--month-accent);
+}

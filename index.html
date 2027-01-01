@@ -22,6 +22,8 @@
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
+<div id="top-center-slogan" class="top-center-slogan">Langkah kecil hari ini, Cerita besar nanti.</div>
+
   <div id="ambient-scene-layer" class="ambient-scene-layer" aria-hidden="true">
     <div class="scene-light-elements">
       <span class="scene-sun">☀️</span>
@@ -209,9 +211,6 @@
       </div>
       <div class="top-bar-meta">
         <span id="connection-status-badge" class="connection-badge is-live" aria-live="polite">Terhubung: live</span>
-        <button type="button" id="theme-toggle" class="icon-btn btn-press" aria-label="Ganti tema warna">
-          Tema
-        </button>
       </div>
     </header>
 
@@ -513,7 +512,20 @@
             </div>
           </div>
 
-                    <div id="ui-scale-selector" class="preference-row">
+                    
+          <div id="account-theme-control" class="preference-row">
+            <div>
+              <p class="account-label">Tema Tampilan</p>
+              <p class="account-subtext">🌗 Otomatis • 🌞 Light • 🌛 Dark</p>
+            </div>
+            <div class="account-theme-btn-group" role="group" aria-label="Pilih Tema">
+              <button type="button" class="account-theme-btn" data-theme-choice="system">🌗 Otomatis</button>
+              <button type="button" class="account-theme-btn" data-theme-choice="light">🌞 Light</button>
+              <button type="button" class="account-theme-btn" data-theme-choice="dark">🌛 Dark</button>
+            </div>
+          </div>
+
+          <div id="ui-scale-selector" class="preference-row">
             <div>
               <p class="account-label">Ukuran Tampilan UI</p>
               <p class="account-subtext">🔍 Skala konten</p>

@@ -3065,3 +3065,176 @@ document.addEventListener("DOMContentLoaded", () => {
   pasangAnimasiTahap3();
   perbaikiTombolTemaTahap3();
 });
+
+
+// =========================================================================
+// PENYESUAIAN: KONTROL TEMA DI MENU AKUN & KEMUNCULAN KALENDER
+// =========================================================================
+
+function initAccountThemeControls() {
+  const key = typeof THEME_STORAGE_KEY !== "undefined" ? THEME_STORAGE_KEY : "diary_stride_theme_mode";
+  const readMode = () => {
+    try {
+      return localStorage.getItem(key) || "system";
+    } catch (_) {
+      return "system";
+    }
+  };
+
+  const applyChoice = (mode) => {
+    const valid = (mode === "light" || mode === "dark" || mode === "system") ? mode : "system";
+    try {
+      localStorage.setItem(key, valid);
+    } catch (_) {}
+
+    const resolved = valid === "system"
+      ? (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")
+      : valid;
+
+    document.documentElement.setAttribute("data-theme", resolved);
+    document.documentElement.setAttribute("data-theme-mode", valid);
+
+    if (typeof applyThemeMode === "function") {
+      try { applyThemeMode(valid, true); } catch (_) {}
+    }
+
+    document.querySelectorAll(".account-theme-btn").forEach((btn) => {
+      btn.classList.toggle("active", btn.getAttribute("data-theme-choice") === valid);
+    });
+  };
+
+  document.querySelectorAll(".account-theme-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      applyChoice(btn.getAttribute("data-theme-choice") || "system");
+    });
+  });
+
+  applyChoice(readMode());
+}
+
+function pastikanKalenderMuncul() {
+  const grid = document.getElementById("calendar-grid");
+  const label = document.getElementById("calendar-month-label");
+  if (!grid || !label) return;
+
+  // Pastikan panel grid kalender tampil saat mode kotak-kota aktif
+  const gridView = document.getElementById("journal-grid-view");
+  const listView = document.getElementById("journal-list-view");
+  if (gridView && (!listView || !listView.classList.contains("active"))) {
+    gridView.style.display = "";
+  }
+
+  if (typeof renderCalendar === "function") {
+    try {
+      renderCalendar();
+    } catch (_) {}
+  }
+
+  // Fallback jika label bulan masih "-" atau grid kosong
+  if (!label.textContent || label.textContent.trim() === "-") {
+    const now = new Date();
+    const y = typeof viewYear === "number" ? viewYear : now.getFullYear();
+    const m = typeof viewMonth === "number" ? viewMonth : now.getMonth();
+    label.textContent = new Date(y, m, 1).toLocaleDateString("id-ID", { month: "long", year: "numeric" });
+  }
+
+  if (grid.children.length === 0) {
+    const now = new Date();
+    const y = typeof viewYear === "number" ? viewYear : now.getFullYear();
+    const m = typeof viewMonth === "number" ? viewMonth : now.getMonth();
+    const firstDay = new Date(y, m, 1).getDay();
+    const daysInMonth = new Date(y, m + 1, 0).getDate();
+    const todayStr = (typeof todayKey === "string" && todayKey)
+      ? todayKey
+      : `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+
+    for (let i = 0; i < firstDay; i++) {
+      const empty = document.createElement("div");
+      empty.className = "cal-cell empty";
+      grid.appendChild(empty);
+    }
+    for (let d = 1; d <= daysInMonth; d++) {
+      const key = `${y}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+      const cell = document.createElement("button");
+      cell.type = "button";
+      cell.className = "cal-cell btn-press";
+      cell.textContent = String(d);
+      if (key === todayStr) cell.classList.add("today");
+      grid.appendChild(cell);
+    }
+  }
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  initAccountThemeControls();
+  pastikanKalenderMuncul();
+  setTimeout(pastikanKalenderMuncul, 120);
+});
+
+window.addEventListener("load", pastikanKalenderMuncul);
+
+document.querySelectorAll(".nav-item").forEach((navBtn) => {
+  navBtn.addEventListener("click", () => {
+    setTimeout(pastikanKalenderMuncul, 60);
+  });
+});
+
+// -------------------------------------------------------------------------
+// TAHAP 4: SISTEM TEMA BULANAN (12 TEMA DARK + 12 TEMA LIGHT OTOMATIS)
+// -------------------------------------------------------------------------
+const MONTHLY_THEMES_DARK = {
+  1:  { name: "Januari Midnight Frost",  primary: "#1e3a8a", secondary: "#0f172a", accent: "#60a5fa", surface: "rgba(15, 23, 42, 0.76)" },
+  2:  { name: "Februari Velvet Dusk",    primary: "#6b21a8", secondary: "#1e1b4b", accent: "#e879f9", surface: "rgba(30, 27, 75, 0.76)" },
+  3:  { name: "Maroko Emerald Night",    primary: "#065f46", secondary: "#042f2e", accent: "#34d399", surface: "rgba(4, 47, 46, 0.76)" },
+  4:  { name: "April Sakura Twilight",   primary: "#9d174d", secondary: "#271022", accent: "#f472b6", surface: "rgba(39, 16, 34, 0.76)" },
+  5:  { name: "Mei Deep Meadow",         primary: "#166534", secondary: "#052e16", accent: "#4ade80", surface: "rgba(5, 46, 22, 0.76)" },
+  6:  { name: "Juni Solstice Indigo",    primary: "#3730a3", secondary: "#111827", accent: "#818cf8", surface: "rgba(17, 24, 39, 0.76)" },
+  7:  { name: "Juli Solar Flare Night",  primary: "#9a3412", secondary: "#1c1917", accent: "#fb923c", surface: "rgba(28, 25, 23, 0.76)" },
+  8:  { name: "Agustus Crimson Starlight", primary: "#991b1b", secondary: "#1f1215", accent: "#f87171", surface: "rgba(31, 18, 21, 0.76)" },
+  9:  { name: "September Amber Nocturne", primary: "#92400e", secondary: "#1c160c", accent: "#fbbf24", surface: "rgba(28, 22, 12, 0.76)" },
+  10: { name: "Oktober Shadow Plum",     primary: "#581c87", secondary: "#190c26", accent: "#c084fc", surface: "rgba(25, 12, 38, 0.76)" },
+  11: { name: "November Slate Aurora",   primary: "#155e75", secondary: "#082f49", accent: "#22d3ee", surface: "rgba(8, 47, 73, 0.76)" },
+  12: { name: "Desember Winter Pine",    primary: "#14532d", secondary: "#0c192c", accent: "#86efac", surface: "rgba(12, 25, 44, 0.76)" }
+};
+
+const MONTHLY_THEMES_LIGHT = {
+  1:  { name: "Januari Ice Sky",         primary: "#0284c7", secondary: "#e0f2fe", accent: "#38bdf8", surface: "rgba(240, 249, 255, 0.84)" },
+  2:  { name: "Februari Blossom Mist",   primary: "#db2777", secondary: "#fce7f3", accent: "#f472b6", surface: "rgba(253, 242, 248, 0.84)" },
+  3:  { name: "Maret Spring Mint",       primary: "#0d9488", secondary: "#ccfbf1", accent: "#2dd4bf", surface: "rgba(240, 253, 250, 0.84)" },
+  4:  { name: "April Petal Breeze",      primary: "#e11d48", secondary: "#ffe4e6", accent: "#fb7185", surface: "rgba(255, 241, 242, 0.84)" },
+  5:  { name: "Mei Fresh Leaf",          primary: "#16a34a", secondary: "#dcfce7", accent: "#4ade80", surface: "rgba(240, 253, 244, 0.84)" },
+  6:  { name: "Juni Sunny Lagoon",       primary: "#2563eb", secondary: "#dbeafe", accent: "#60a5fa", surface: "rgba(239, 246, 255, 0.84)" },
+  7:  { name: "Juli Warm Citrus",        primary: "#ea580c", secondary: "#ffedd5", accent: "#fb923c", surface: "rgba(255, 247, 237, 0.84)" },
+  8:  { name: "Agustus Coral Horizon",   primary: "#dc2626", secondary: "#fee2e2", accent: "#f87171", surface: "rgba(254, 242, 242, 0.84)" },
+  9:  { name: "September Golden Wheat",  primary: "#d97706", secondary: "#fef3c7", accent: "#fbbf24", surface: "rgba(255, 251, 235, 0.84)" },
+  10: { name: "Oktober Autumn Peach",    primary: "#c2410c", secondary: "#ffedd5", accent: "#fdba74", surface: "rgba(255, 247, 237, 0.84)" },
+  11: { name: "November Soft Lavender",  primary: "#7c3aed", secondary: "#ede9fe", accent: "#a78bfa", surface: "rgba(245, 243, 255, 0.84)" },
+  12: { name: "Desember Frosty Cloud",   primary: "#0369a1", secondary: "#e0f2fe", accent: "#7dd3fc", surface: "rgba(240, 249, 255, 0.84)" }
+};
+
+function terapkanTemaBulananOtomatis() {
+  const now = new Date();
+  const monthNum = now.getMonth() + 1; // 1..12
+  const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+  const palette = isDark ? MONTHLY_THEMES_DARK[monthNum] : MONTHLY_THEMES_LIGHT[monthNum];
+  if (!palette) return;
+
+  const root = document.documentElement;
+  root.setAttribute("data-month-theme", String(monthNum));
+  root.style.setProperty("--month-primary", palette.primary);
+  root.style.setProperty("--month-secondary", palette.secondary);
+  root.style.setProperty("--month-accent", palette.accent);
+  root.style.setProperty("--month-surface", palette.surface);
+}
+
+const _monthThemeObserver = new MutationObserver(() => {
+  terapkanTemaBulananOtomatis();
+});
+
+document.addEventListener("DOMContentLoaded", () => {
+  terapkanTemaBulananOtomatis();
+  _monthThemeObserver.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ["data-theme", "data-theme-mode"]
+  });
+});
