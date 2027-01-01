@@ -1275,10 +1275,10 @@ function closeNoteModal() {
   dayoneNoteModal.classList.add("hidden");
 }
 
-closeDayoneNoteBtn.addEventListener("click", closeNoteModal);
-skipDayoneNoteBtn.addEventListener("click", closeNoteModal);
+closeDayoneNoteBtn?.addEventListener("click", closeNoteModal);
+skipDayoneNoteBtn?.addEventListener("click", closeNoteModal);
 
-dayoneNoteForm.addEventListener("submit", async (e) => {
+dayoneNoteForm?.addEventListener("submit", async (e) => {
   e.preventDefault();
   if (!currentUser || !pendingNoteActivityId) {
     closeNoteModal();
@@ -1313,9 +1313,9 @@ function setArchiveFilter(filterName) {
   renderArchiveList();
 }
 
-archiveFilterAll.addEventListener("click", () => setArchiveFilter("all"));
-archiveFilterDiary.addEventListener("click", () => setArchiveFilter("diary"));
-archiveFilterStreak.addEventListener("click", () => setArchiveFilter("streak"));
+archiveFilterAll?.addEventListener("click", () => setArchiveFilter("all"));
+archiveFilterDiary?.addEventListener("click", () => setArchiveFilter("diary"));
+archiveFilterStreak?.addEventListener("click", () => setArchiveFilter("streak"));
 
 function renderArchiveList() {
   archiveListContainer.innerHTML = "";
@@ -1385,6 +1385,7 @@ function renderArchiveList() {
 }
 
 function renderCalendar() {
+  if (!calendarMonthLabel || !calendarGrid) return;
   const monthDate = new Date(viewYear, viewMonth, 1);
   calendarMonthLabel.textContent = monthDate.toLocaleDateString("id-ID", {
     month: "long",
@@ -1548,7 +1549,7 @@ postSaveCloseBtn?.addEventListener("click", () => {
   setPostSaveActionsVisible(true);
 });
 
-journalForm.addEventListener("submit", async (e) => {
+journalForm?.addEventListener("submit", async (e) => {
   e.preventDefault();
   if (!currentUser) return;
   const text = journalContent.value.trim();
@@ -1585,21 +1586,21 @@ journalForm.addEventListener("submit", async (e) => {
   setTimeout(() => (saveJournalBtn.textContent = "Simpan Diary"), 1500);
 });
 
-modeGridBtn.addEventListener("click", () => {
+modeGridBtn?.addEventListener("click", () => {
   modeGridBtn.classList.add("active");
   modeListBtn.classList.remove("active");
   journalGridView.classList.remove("hidden");
   journalListView.classList.add("hidden");
 });
 
-modeListBtn.addEventListener("click", () => {
+modeListBtn?.addEventListener("click", () => {
   modeListBtn.classList.add("active");
   modeGridBtn.classList.remove("active");
   journalListView.classList.remove("hidden");
   journalGridView.classList.add("hidden");
 });
 
-prevMonthBtn.addEventListener("click", () => {
+prevMonthBtn?.addEventListener("click", () => {
   viewMonth -= 1;
   if (viewMonth < 0) {
     viewMonth = 11;
@@ -1609,7 +1610,7 @@ prevMonthBtn.addEventListener("click", () => {
   renderJournalList();
 });
 
-nextMonthBtn.addEventListener("click", () => {
+nextMonthBtn?.addEventListener("click", () => {
   viewMonth += 1;
   if (viewMonth > 11) {
     viewMonth = 0;
@@ -1619,7 +1620,7 @@ nextMonthBtn.addEventListener("click", () => {
   renderJournalList();
 });
 
-closeReadJournalBtn.addEventListener("click", () => {
+closeReadJournalBtn?.addEventListener("click", () => {
   readJournalModal.classList.add("hidden");
 });
 
@@ -1638,6 +1639,7 @@ function openAppForUser(user) {
   accountSecurityFeedback.textContent = "";
   renderAccountSecrets();
   loadAllUserData();
+  if (typeof pastikanKalenderMuncul === "function") pastikanKalenderMuncul();
 }
 
 getRedirectResult(auth)
@@ -1673,7 +1675,7 @@ onAuthStateChanged(auth, (user) => {
   }
 });
 
-tabLogin.addEventListener("click", () => {
+tabLogin?.addEventListener("click", () => {
   tabLogin.classList.add("active");
   tabRegister.classList.remove("active");
   loginForm.classList.add("active");
@@ -1683,7 +1685,7 @@ tabLogin.addEventListener("click", () => {
   syncLoginLockUI();
 });
 
-tabRegister.addEventListener("click", () => {
+tabRegister?.addEventListener("click", () => {
   tabRegister.classList.add("active");
   tabLogin.classList.remove("active");
   registerForm.classList.add("active");
@@ -1692,7 +1694,7 @@ tabRegister.addEventListener("click", () => {
   registerFeedback.textContent = "";
 });
 
-loginForm.addEventListener("submit", async (e) => {
+loginForm?.addEventListener("submit", async (e) => {
   e.preventDefault();
   if (syncLoginLockUI()) {
     const left = getRemainingLockSeconds();
@@ -1762,7 +1764,7 @@ loginForm.addEventListener("submit", async (e) => {
   }
 });
 
-registerForm.addEventListener("submit", async (e) => {
+registerForm?.addEventListener("submit", async (e) => {
   e.preventDefault();
   const name = document.getElementById("register-name").value.trim();
   const email = document.getElementById("register-email").value.trim();
@@ -1819,7 +1821,7 @@ registerForm.addEventListener("submit", async (e) => {
   }
 });
 
-googleAuthBtn.addEventListener("click", async () => {
+googleAuthBtn?.addEventListener("click", async () => {
   loginFeedback.textContent = "";
   googleAuthBtn.disabled = true;
 
@@ -1858,7 +1860,7 @@ googleAuthBtn.addEventListener("click", async () => {
   }
 });
 
-logoutBtn.addEventListener("click", async () => {
+logoutBtn?.addEventListener("click", async () => {
   await signOut(auth);
   const loginEmailEl = document.getElementById("login-email");
   if (loginEmailEl) loginEmailEl.value = "";
@@ -1870,7 +1872,7 @@ logoutBtn.addEventListener("click", async () => {
   }
 });
 
-themeToggle.addEventListener("click", () => {
+themeToggle?.addEventListener("click", () => {
   const effective = document.documentElement.getAttribute("data-theme") || "light";
   const next = effective === "dark" ? "light" : "dark";
   applyThemeMode(next, true);
@@ -1907,18 +1909,18 @@ navItems.forEach((btn) => {
   });
 });
 
-openAddActivityBtn.addEventListener("click", () => {
+openAddActivityBtn?.addEventListener("click", () => {
   activityFeedback.textContent = "";
   addActivityForm.reset();
   addActivityModal.classList.remove("hidden");
   document.getElementById("activity-title").focus();
 });
 
-closeAddActivityBtn.addEventListener("click", () => {
+closeAddActivityBtn?.addEventListener("click", () => {
   addActivityModal.classList.add("hidden");
 });
 
-addActivityForm.addEventListener("submit", async (e) => {
+addActivityForm?.addEventListener("submit", async (e) => {
   e.preventDefault();
   if (!currentUser) return;
 
@@ -2959,7 +2961,7 @@ function initStreakIconPickerAndRamadhan() {
           : "⏸️ Di luar Ramadhan — streak otomatis pause (tidak hangus).";
       }
     };
-    modeSelect.addEventListener("change", syncRamadhanHint);
+    modeSelect?.addEventListener("change", syncRamadhanHint);
     syncRamadhanHint();
   }
 
@@ -3001,11 +3003,6 @@ function pasangAnimasiTahap3() {
   } else {
     fadeTargets.forEach((el) => el.classList.add("is-visible"));
   }
-
-  // 3. Micro Spring pada tombol
-  document.querySelectorAll("button, .btn, .nav-item, .nav-center-btn").forEach((btn) => {
-    btn.classList.add("ds-micro-spring");
-  });
 }
 
 // Perbaikan bug tombol tema agar siklus Light (🌞) -> Dark (🌛) -> Otomatis (🌗) konsisten

@@ -2206,26 +2206,6 @@ textarea:focus-visible,
 
 /* 2. Animasi Kartu: Glass Shimmer (kilau kaca lembut melewati kartu tanpa mengganggu teks) */
 /* 3. Animasi Sentuh: Micro Spring (mengecil sedikit lalu membal halus, hanya transform) */
-@keyframes dsMicroSpringRelease {
-  0% {
-    transform: scale(0.94);
-  }
-  60% {
-    transform: scale(1.03);
-  }
-  100% {
-    transform: scale(1);
-  }
-}
-
-.ds-micro-spring {
-  transition: transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-
-.ds-micro-spring:active:not(:disabled) {
-  transform: scale(0.94);
-}
-
 /* Perkecil bagian atas (top-bar) agar tidak sesak */
 .top-bar {
   padding: 6px 10px;
@@ -2289,28 +2269,7 @@ textarea:focus-visible,
     transform: none;
     transition: none;
   }
-  .ds-micro-spring,
-  .ds-micro-spring:active:not(:disabled) {
-    transform: none;
-    transition: none;
-    animation: none;
-  }
-}
-
-
-/* === PENYESUAIAN SLOGAN ATAS, HAPUS TOMBOL TEMA POJOK KANAN, & KALENDER === */
-.top-center-slogan {
-  position: relative;
-  z-index: 12;
-  width: 100%;
-  text-align: center;
-  padding: 6px 12px 2px;
-  font-size: 0.78rem;
-  font-weight: 600;
-  letter-spacing: 0.01em;
-}
-
-.account-theme-btn-group {
+  .account-theme-btn-group {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
@@ -2389,4 +2348,15 @@ textarea:focus-visible,
   --color-primary: var(--month-primary, #60a5fa);
   --color-primary-strong: var(--month-accent, #93c5fd);
   --bg-accent-soft: rgba(255, 255, 255, 0.14);
+}
+
+
+/* === PERBAIKAN KONFLIK TRANSFORM .nav-center-btn & TABRAKAN TEMA === */
+.bottom-nav .nav-center-btn {
+  transform: translateY(-10px);
+}
+.bottom-nav .nav-center-btn:active {
+  transform: translateY(-10px) scale(0.96);
+}
+
 }
