@@ -2465,3 +2465,32 @@ textarea:focus-visible,
   background: var(--bg-accent-soft);
   font-weight: 700;
 }
+
+
+/* === PERBAIKAN TOMBOL SIMPAN AKTIVITAS TERPOTONG / TERDORONG KELUAR MODAL === */
+.modal-backdrop {
+  overflow-y: auto;
+}
+
+.modal-card {
+  max-height: calc(100dvh - 36px);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+#add-activity-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+#save-activity-btn {
+  width: 100%;
+  min-height: 44px;
+  margin-top: 6px;
+  flex-shrink: 0;
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+}
